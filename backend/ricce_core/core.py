@@ -1,3 +1,6 @@
+from memory.memory import Memory
+
+
 class RicceModule:
     def __init__(self, name, status="online"):
         self.name = name
@@ -14,10 +17,13 @@ class RicceCore:
 
     def __init__(self):
         self.name = "RICCE Genesis"
-        self.version = "0.4.0"
+        self.version = "0.5.0"
         self.status_system = "online"
 
         self.modules = []
+
+        # Memória global do RICCE
+        self.memory = Memory()
 
     def register(self, name, status="online"):
 
@@ -41,6 +47,8 @@ class RicceCore:
 core = RicceCore()
 
 core.register("CORE", "online")
-core.register("EMBRYO-0001", "online")
+core.register("MEMORY", "online")
+core.register("EMBRYO", "development")
 core.register("CHRONOS", "development")
+core.register("MESSAGING", "development")
 core.register("NOVA", "development")

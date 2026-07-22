@@ -3,6 +3,7 @@ from fastapi.templating import Jinja2Templates
 from fastapi.staticfiles import StaticFiles
 
 from api.routes.system import router as system_router
+from api.routes.memory import router as memory_router
 
 app = FastAPI(
     title="RICCE Genesis",
@@ -17,6 +18,7 @@ app.mount("/static", StaticFiles(directory="static"), name="static")
 
 # Rotas da API
 app.include_router(system_router)
+app.include_router(memory_router)
 
 
 @app.get("/")
