@@ -1,16 +1,30 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.templating import Jinja2Templates
+from fastapi.staticfiles import StaticFiles
+
 from api.routes.system import router as system_router
 
 app = FastAPI(
     title="RICCE Genesis",
-    version="0.3.0"
+    version="0.5.0"
 )
 
+# Templates HTML
+templates = Jinja2Templates(directory="templates")
+
+# Ficheiros estáticos (CSS, JS e imagens)
+app.mount("/static", StaticFiles(directory="static"), name="static")
+
+# Rotas da API
 app.include_router(system_router)
 
+
 @app.get("/")
-def root():
-    return {
-        "project": "RICCE Genesis",
-        "status": "online"
-    }
+async def home(request: Request):
+    return templates.TemplateResponse(
+        request=request,
+        name="index.html",
+        context={
+            "request": request
+        }
+    )

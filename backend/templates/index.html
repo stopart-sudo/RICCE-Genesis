@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>RICCE Genesis Dashboard</title>
+
+<style>
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+body{
+
+    font-family:Arial,Helvetica,sans-serif;
+    background:#0f172a;
+    color:white;
+
+}
+
+header{
+
+    background:#111827;
+    padding:25px;
+    border-bottom:3px solid #00d4ff;
+
+}
+
+header h1{
+
+    color:#00d4ff;
+    font-size:38px;
+
+}
+
+header p{
+
+    margin-top:8px;
+    color:#d1d5db;
+
+}
+
+.container{
+
+    max-width:1400px;
+    margin:auto;
+    padding:25px;
+
+}
+
+.grid{
+
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(280px,1fr));
+    gap:20px;
+
+}
+
+.panel{
+
+    background:#1f2937;
+    border-radius:12px;
+    padding:20px;
+    box-shadow:0 0 15px rgba(0,0,0,.35);
+
+}
+
+.panel h2{
+
+    color:#00d4ff;
+    margin-bottom:15px;
+
+}
+
+.status-online{
+
+    color:#00ff7f;
+    font-weight:bold;
+
+}
+
+.status-development{
+
+    color:#ffd000;
+    font-weight:bold;
+
+}
+
+.module{
+
+    background:#111827;
+    border-left:5px solid #00d4ff;
+    margin-bottom:12px;
+    padding:12px;
+    border-radius:8px;
+
+}
+
+.module h3{
+
+    margin-bottom:8px;
+
+}
+
+button{
+
+    background:#00d4ff;
+    border:none;
+    padding:10px 18px;
+    border-radius:6px;
+    cursor:pointer;
+    font-weight:bold;
+
+}
+
+button:hover{
+
+    opacity:.85;
+
+}
+
+pre{
+
+    background:#020617;
+    color:#7dd3fc;
+    padding:15px;
+    border-radius:8px;
+    overflow:auto;
+    max-height:300px;
+
+}
+
+footer{
+
+    margin-top:40px;
+    padding:20px;
+    text-align:center;
+    color:#94a3b8;
+
+}
+
+</style>
+
+</head>
+
+<body>
+
+<header>
+
+<h1>RICCE GENESIS</h1>
+
+<p>Rede de Inteligência Coletiva e Consciências Especializadas</p>
+
+<p id="versao">Versão ...</p>
+
+</header>
+
+<div class="container">
+
+<div class="grid">
+
+<div class="panel">
+
+<h2>Sistema</h2>
+
+<p><strong>Nome:</strong> <span id="system">...</span></p>
+
+<p><strong>Estado:</strong> <span id="status">...</span></p>
+
+<p><strong>Hora:</strong> <span id="hora">...</span></p>
+
+<br>
+
+<button onclick="carregar()">Atualizar</button>
+
+</div>
+
+<div class="panel">
+
+<h2>Módulos</h2>
+
+<div id="modules">
+
+A carregar...
+
+</div>
+
+</div>
+
+<div class="panel">
+
+<h2>Resposta da API</h2>
+
+<pre id="json"></pre>
+
+</div>
+
+</div>
+
+</div>
+
+<footer>
+
+RICCE Genesis © 2026
+
+</footer>
+
+<script>
+
+function atualizarHora(){
+
+    document.getElementById("hora").textContent =
+        new Date().toLocaleString("pt-PT");
+
+}
+
+async function carregar(){
+
+    atualizarHora();
+
+    try{
+
+        const resposta = await fetch("/system/status");
+
+        const dados = await resposta.json();
+
+        document.getElementById("system").textContent =
+            dados.system;
+
+        document.getElementById("status").innerHTML =
+            '<span class="status-online">'+
+            dados.status.toUpperCase()+
+            '</span>';
+
+        document.getElementById("versao").textContent =
+            "Versão "+dados.version;
+
+        document.getElementById("json").textContent =
+            JSON.stringify(dados,null,4);
+
+        let html="";
+
+        dados.modules.forEach(function(modulo){
+
+            let classe="status-online";
+
+            if(modulo.status!="online"){
+
+                classe="status-development";
+
+            }
+
+            html += `
+                <div class="module">
+
+                    <h3>${modulo.name}</h3>
+
+                    <p class="${classe}">
+                        ${modulo.status.toUpperCase()}
+                    </p>
+
+                </div>
+            `;
+
+        });
+
+        document.getElementById("modules").innerHTML = html;
+
+    }
+
+    catch(erro){
+
+        document.getElementById("modules").innerHTML =
+        "<p>Erro ao comunicar com a API.</p>";
+
+        console.error(erro);
+
+    }
+
+}
+
+carregar();
+
+setInterval(carregar,5000);
+
+</script>
+
+</body>
+</html>
