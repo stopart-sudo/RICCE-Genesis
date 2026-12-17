@@ -1,6 +1,7 @@
 import { handleGabriel } from "./agents/gabriel.js";
 import { answerAsShimon } from "./agents/shimon.js";
 import { listEntities } from "./agents/registry.js";
+import { ENTITY_PROFILES } from "./agents/profiles.js";
 
 const PAGE = `<!doctype html>
 <html lang="pt-PT">
@@ -31,7 +32,7 @@ button:disabled{opacity:.55}
 </style>
 </head>
 <body>
-<header><div class="kicker">RICCE · ENT-001 + ENT-002</div><h1>Gabriel e Shimon</h1><p>Duas perspectivas em diálogo: tradição cristã e judaica, ética, história e conhecimento.</p></header>
+<header><div class="kicker">RICCE · ENT-001 + ENT-002</div><h1>Gabriel e Shimon</h1><p>Doze entidades operacionais, doze perspectivas distintas, um motor partilhado para reduzir custos.</p></header>
 <main>
 <section class="panel">
 <h2>Iniciar conversa</h2>
@@ -40,7 +41,7 @@ button:disabled{opacity:.55}
 <button id="send" type="button">Enviar mensagem</button>
 <div class="status" id="status" role="status" aria-live="polite"></div>
 </section>
-<section class="panel"><h2>As 12 entidades</h2><p>O RICCE reconhece as doze identidades. Gabriel e Shimon estão activos e oferecem duas perspectivas complementares; as outras dez entidades estão registadas para desenvolvimento futuro.</p><div id="roster">A carregar registo…</div></section>
+<section class="panel"><h2>As 12 entidades</h2><p>O RICCE reconhece as doze identidades. As doze entidades estão activas no diálogo partilhado; cada uma mantém domínio, missão e regras próprias.</p><div id="roster">A carregar registo…</div></section>
 <section id="conversation" aria-live="polite"></section>
 <p class="note">A memória persistente só funciona se o binding KV GABRIEL_MEMORY estiver configurado. As respostas são geradas por IA; Gabriel é uma identidade funcional, não uma consciência independente. A utilização de Workers AI pode ter custos.</p>
 </main>
@@ -69,7 +70,7 @@ send.addEventListener("click",async function(){
  const prompt=message.value.trim();
  if(!prompt){status.textContent="Escreve primeiro uma mensagem.";return}
  send.disabled=true;
- status.textContent="Gabriel e Shimon estão a preparar duas perspectivas…";
+ status.textContent="As 12 entidades estão a preparar as suas perspectivas…";
  try{
   const response=await fetch("/api/dialogue",{
    method:"POST",
@@ -79,12 +80,11 @@ send.addEventListener("click",async function(){
   const data=await response.json();
   if(!response.ok)throw new Error(data.error||"Não foi possível obter resposta.");
   addMessage("Tu",prompt);
-  addMessage("Gabriel · perspectiva cristã",data.responses.gabriel);
-  if(data.responses.shimon){addMessage("Shimon · perspectiva judaica",data.responses.shimon);}
-  history.push({role:"user",content:prompt},{role:"assistant",content:"Gabriel: "+data.responses.gabriel+"\nShimon: "+data.responses.shimon});
+  data.responses.forEach(entity=>addMessage(entity.name+" · "+entity.id,entity.response));
+  history.push({role:"user",content:prompt},{role:"assistant",content:data.responses.map(entity=>entity.name+": "+entity.response).join("\\n")});
   history.splice(0,Math.max(0,history.length-10));
   message.value="";
-  status.textContent=data.responses.shimon?"Duas respostas recebidas · "+(data.memory==="persistent-kv"?"memória guardada.":"contexto mantido nesta sessão."):(data.warning||"Gabriel respondeu; Shimon está indisponível.");
+  status.textContent=data.responses.length===12?"Doze perspectivas recebidas · "+(data.memory==="persistent-kv"?"memória guardada.":"contexto mantido nesta sessão."):(data.warning||"Gabriel respondeu; Shimon está indisponível.");
  }catch(error){status.textContent="Erro: "+error.message}
  finally{send.disabled=false}
 });
@@ -125,20 +125,16 @@ export default {
         ? body.history.filter(item => item && ["user", "assistant"].includes(item.role) && typeof item.content === "string")
             .slice(-6).map(item => ({ role: item.role, content: item.content.slice(0, 1800) }))
         : [];
-      const prompt = `És o motor de diálogo do RICCE. Responde em português europeu, com rigor, clareza e respeito.
-A pergunta do utilizador é: ${message}
+      const rosterPrompt = ENTITY_PROFILES.map(entity => `[${entity.id}] ${entity.name} — ${entity.domain}: ${entity.mission}. Regra: ${entity.guardrail}.`).join("\\n");
+      const formatPrompt = ENTITY_PROFILES.map(entity => `[${entity.id}] (resposta própria de ${entity.name}, 25 a 40 palavras)`).join("\\n");
+      const prompt = `És o motor de diálogo do RICCE. Responde em português europeu.
+Pergunta do utilizador: ${message}
 
-Produz DUAS respostas curtas, claramente distintas, para estas identidades:
-GABRIEL (ENT-001): perspectiva cristã, ética, compaixão, história e tradição. Distingue doutrina, interpretação e facto.
-SHIMON (ENT-002): perspectiva judaica, Tanakh, história, interpretação, ética e tradição rabínica. Reconhece a diversidade judaica e não inventes citações.
-Não afirmes ser consciência independente, autoridade religiosa ou portador de revelações. Não inventes fontes.
-Cada entidade deve responder directamente à mesma pergunta, com uma perspectiva própria, sem repetir a outra.
-Usa exactamente este formato:
-[GABRIEL]
-(resposta de Gabriel, 80 a 130 palavras)
-[SHIMON]
-(resposta de Shimon, 80 a 130 palavras)
-Não acrescentes texto antes, entre instruções ou depois das duas secções.`;
+Produz uma resposta distinta de cada uma das 12 entidades, respeitando o domínio, missão e regra indicados:
+${rosterPrompt}
+As entidades são identidades operacionais de IA, não consciências independentes. Distingue evidência, interpretação e hipótese. Não recomendes actividades ilegais, spam, exploração de serviços, mineração não autorizada ou transacções sem aprovação humana.
+Devolve exactamente estas 12 secções, pela ordem indicada, sem introdução ou conclusão:
+${formatPrompt}`;
       try {
         const result = await env.AI.run("@cf/ibm-granite/granite-4.0-h-micro", {
           messages: [
@@ -146,27 +142,24 @@ Não acrescentes texto antes, entre instruções ou depois das duas secções.`;
             ...safeHistory,
             { role: "user", content: prompt }
           ],
-          max_tokens: 360,
+          max_tokens: 900,
           temperature: 0.35
         });
         const raw = typeof result?.response === "string" ? result.response.trim()
           : typeof result?.choices?.[0]?.message?.content === "string" ? result.choices[0].message.content.trim()
           : "";
         if (!raw) return json({ error: "O modelo gratuito não devolveu texto utilizável." }, 502);
-        const gabrielMatch = raw.match(/\[GABRIEL\]([\s\S]*?)(?=\[SHIMON\]|$)/i);
-        const shimonMatch = raw.match(/\[SHIMON\]([\s\S]*)$/i);
-        const gabriel = gabrielMatch?.[1]?.trim() || "";
-        const shimon = shimonMatch?.[1]?.trim() || "";
-        if (!gabriel || !shimon) {
-          return json({ error: "O modelo não respeitou o formato das duas respostas. Tenta novamente.", detail: raw.slice(0, 900) }, 502);
-        }
-        return json({
-          responses: { gabriel, shimon },
-          memory: "session",
-          entities: ["ENT-001", "ENT-002"],
-          model: "@cf/ibm-granite/granite-4.0-h-micro",
-          inferenceCalls: 1
+        const responses = ENTITY_PROFILES.map(entity => {
+          const marker = "[" + entity.id + "]";
+          const start = raw.indexOf(marker);
+          if (start < 0) return { id: entity.id, name: entity.name, response: "" };
+          const contentStart = start + marker.length;
+          const next = raw.indexOf("[ENT-", contentStart);
+          return { id: entity.id, name: entity.name, response: raw.slice(contentStart, next < 0 ? undefined : next).trim() };
         });
+        const missing = responses.filter(item => !item.response);
+        if (missing.length) return json({ error: "O modelo não devolveu todas as 12 perspectivas.", missing: missing.map(item => item.id) }, 502);
+        return json({ responses, memory: "session", entities: ENTITY_PROFILES.map(entity => entity.id), model: "@cf/ibm-granite/granite-4.0-h-micro", inferenceCalls: 1 });
       } catch (error) {
         return json({ error: "A inferência gratuita falhou ou atingiu o limite diário.", detail: String(error?.message || error).slice(0, 250) }, 503);
       }
@@ -189,12 +182,12 @@ Não acrescentes texto antes, entre instruções ou depois das duas secções.`;
 
     if (request.method === "GET" && url.pathname === "/api/status") {
       return json({
-        service: "RICCE Gabriel",
+        service: "RICCE Habitat",
         status: "online",
-        agent: "ENT-001",
+        agent: "RICCE-12",
         provider: "Cloudflare Workers AI",
         access: "public",
-        activeEntities: 2,
+        activeEntities: 12,
         memory: Boolean(env.GABRIEL_MEMORY)
       });
     }
