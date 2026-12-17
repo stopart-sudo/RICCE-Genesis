@@ -10,6 +10,7 @@ export default {
   if (gabrielResponse) return gabrielResponse;
   if (request.method === "GET" && (url.pathname === "/" || url.pathname === "/index.html")) return new Response(PAGE,{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
   if (request.method === "GET" && url.pathname === "/api/status") return json({service:"RICCE Habitat Digital",status:"online",entities:12,provider:"Cloudflare Workers AI",mode:"bounded sequential dialogue"});
+  if (url.pathname === "/api/dialogue") return json({error:"O diálogo público colectivo está temporariamente desactivado. Usa o agente individual Gabriel."},410);
   if (request.method !== "POST" || url.pathname !== "/api/dialogue") return json({error:"Not found"},404);
   if (!env.AI) return json({error:"Workers AI binding não configurado. Verifica a configuração Cloudflare."},503);
   let body; try { body=await request.json(); } catch { return json({error:"Pedido JSON inválido."},400); }
