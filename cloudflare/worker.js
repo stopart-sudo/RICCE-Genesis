@@ -118,7 +118,7 @@ export default {
       const internalRequest = new Request(new URL("/api/entities/gabriel/message", url), {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ message, session_id: sessionId })
+        body: JSON.stringify({ message, session_id: sessionId, history: Array.isArray(body.history) ? body.history : [] })
       });
       const gabrielResponse = await handleGabriel(internalRequest, env, new URL(internalRequest.url));
       if (!gabrielResponse || !gabrielResponse.ok) {
