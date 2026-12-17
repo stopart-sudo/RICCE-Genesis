@@ -10,11 +10,6 @@ export const IMAGE_MODELS = Object.freeze({
     label: "FLUX.1 Schnell",
     purpose: "fast drafts and coloring-page concepts"
   },
-  "flux-klein-4b": {
-    id: "@cf/black-forest-labs/flux-2-klein-4b",
-    label: "FLUX.2 Klein 4B",
-    purpose: "alternative image generation and editing"
-  }
 });
 
 const MAX_PROMPT_LENGTH = 6000;
@@ -51,11 +46,15 @@ export async function generateImage(env, { prompt, model = "flux-schnell", entit
   if (!built.valid) return { ok: false, status: 400, error: built.error };
 
   try {
-    const image = await env.AI.run(selected.id, { prompt: built.prompt });
-    if (!image) return { ok: false, status: 502, error: "O fornecedor não devolveu uma imagem." };
+    const result = await env.AI.run(selected.id, { prompt: built.prompt });
+    const base64 = typeof result?.image === "string" ? result.image : "";
+    if (!base64) return { ok: false, status: 502, error: "O fornecedor não devolveu uma imagem em base64." };
+    const binary = atob(base64);
+    const bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
     return {
       ok: true,
-      image,
+      bytes,
+      contentType: "image/jpeg",
       model: selected.id,
       entity: built.entity,
       prompt: built.prompt
