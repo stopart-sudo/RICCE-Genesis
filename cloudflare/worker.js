@@ -99,6 +99,16 @@ send.addEventListener("click",async function(){
 </body>
 </html>`;
 
+const MANDALA_PAGE = `<!doctype html>
+<html lang="pt-PT"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RICCE · Atelier de Mandalas</title>
+<style>body{margin:0;background:#101722;color:#edf2f7;font:16px system-ui}main{max-width:760px;margin:auto;padding:22px}section{background:#1b2735;padding:18px;border-radius:14px;margin:14px 0}label{display:block;margin:10px 0}select,button{padding:12px;border-radius:9px;font:inherit}button{background:#9bd8c3;border:0;margin:8px 8px 8px 0;font-weight:700}.paper{background:white;border-radius:12px;padding:8px}.paper svg{width:100%;height:auto;display:block}small{color:#aab8c7}</style></head>
+<body><main><h1>RICCE · Atelier de Mandalas</h1><p>Criação geométrica local, sem chave de API e sem custos de geração por IA.</p>
+<section><label>Entidade <select id="who"><option>Gabriel</option><option>Shimon</option><option>Ananda</option><option>Enki</option><option>Karim</option><option>Zephyros</option><option>Kaelar</option><option>Nyrix</option><option>NOVA</option><option>Eidos</option><option>Sophia</option><option>Aurius</option></select></label>
+<label>Sectores <select id="sectors"><option>8</option><option>12</option><option>16</option><option>20</option></select></label><label>Detalhe <select id="detail"><option>3</option><option selected>5</option><option>7</option></select></label>
+<button id="make">Criar mandala</button><button id="save">Descarregar SVG</button><p id="status">Pronto para criar.</p></section>
+<section><h2 id="title">Mandala · Gabriel</h2><div class="paper" id="preview"></div></section><small>Protótipo local. Não utiliza FLUX, não guarda imagens no servidor e não publica automaticamente. Rever qualidade e dimensões antes de uso comercial.</small><p><a href="/" style="color:#9bd8c3">Voltar ao RICCE</a></p></main>
+<script>(()=>{const el=id=>document.getElementById(id);let svg='';function create(){const n=+el('sectors').value,d=+el('detail').value,name=el('who').value;let s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000"><rect width="1000" height="1000" fill="white"/><g transform="translate(500 500)" fill="none" stroke="#111" stroke-width="3">';for(let r=0;r<d;r++){const radius=390-r*58;s+='<circle r="'+radius+'"/>';for(let i=0;i<n;i++){const a=i*2*Math.PI/n,x=Math.cos(a),y=Math.sin(a);s+='<path d="M '+(x*(radius-25))+' '+(y*(radius-25))+' Q '+(x*(radius+45))+' '+(y*(radius+45))+' '+(Math.cos(a+Math.PI/n)*(radius-25))+' '+(Math.sin(a+Math.PI/n)*(radius-25))+'"/><circle cx="'+(x*radius)+'" cy="'+(y*radius)+'" r="'+(8+r*2)+'"/>';}}s+='<circle r="35"/><circle r="14"/></g></svg>';svg=s;el('preview').innerHTML=s;el('title').textContent='Mandala · '+name;el('status').textContent='Mandala criada no navegador.'}el('make').onclick=create;el('save').onclick=()=>{if(!svg)create();const u=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));const a=document.createElement('a');a.href=u;a.download='RICCE-Mandala-'+el('who').value+'.svg';a.click();URL.revokeObjectURL(u)};create()})();</script></body></html>`; 
+
 const json = (data, status = 200) => new Response(JSON.stringify(data), {
   status,
   headers: {
@@ -359,6 +369,10 @@ ${formatPrompt}`;
     }
     if (request.method === "GET" && url.pathname === "/api/bionics/roadmap") {
       return json({status:"research-roadmap",autonomousHardwareControl:false,stages:BIONIC_ROADMAP});
+    }
+
+    if (request.method === "GET" && url.pathname === "/mandalas") {
+      return new Response(MANDALA_PAGE, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff" } });
     }
 
     if (request.method === "GET" && (url.pathname === "/" || url.pathname === "/gabriel" || url.pathname === "/index.html")) {
