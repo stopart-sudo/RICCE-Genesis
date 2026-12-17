@@ -1,0 +1,71 @@
+/**
+ * RICCE Image Engine
+ * Provider adapter for Cloudflare Workers AI text-to-image.
+ * Generation is opt-in via RICCE_IMAGE_GENERATION_ENABLED=true.
+ */
+
+export const IMAGE_MODELS = Object.freeze({
+  "flux-schnell": {
+    id: "@cf/black-forest-labs/flux-1-schnell",
+    label: "FLUX.1 Schnell",
+    purpose: "fast drafts and coloring-page concepts"
+  },
+  "flux-klein-4b": {
+    id: "@cf/black-forest-labs/flux-2-klein-4b",
+    label: "FLUX.2 Klein 4B",
+    purpose: "alternative image generation and editing"
+  }
+});
+
+const MAX_PROMPT_LENGTH = 6000;
+
+export function buildColoringPrompt({ prompt, entity, style } = {}) {
+  const cleanPrompt = typeof prompt === "string" ? prompt.trim() : "";
+  if (!cleanPrompt) return { valid: false, error: "É necessário fornecer uma descrição da imagem." };
+  if (cleanPrompt.length > MAX_PROMPT_LENGTH) {
+    return { valid: false, error: `A descrição não pode exceder ${MAX_PROMPT_LENGTH} caracteres.` };
+  }
+
+  const cleanEntity = typeof entity === "string" ? entity.trim().slice(0, 80) : "RICCE";
+  const cleanStyle = typeof style === "string" ? style.trim().slice(0, 300) : "";
+  const finalPrompt = [
+    cleanPrompt,
+    cleanStyle,
+    "Create a printable coloring-book illustration: pure black ink line art on a clean white background, crisp closed contours, consistent fine outlines, no color, no grayscale, no gradients, no shadows, no lettering, no watermark, no page mockup. Centered portrait composition with generous white margins and clearly separated regions suitable for coloring.",
+    `Creative contribution: ${cleanEntity}. The result must be original and suitable for commercial review.`
+  ].filter(Boolean).join("\n\n");
+
+  return { valid: true, prompt: finalPrompt, entity: cleanEntity };
+}
+
+export async function generateImage(env, { prompt, model = "flux-schnell", entity, style } = {}) {
+  if (env.RICCE_IMAGE_GENERATION_ENABLED !== "true") {
+    return { ok: false, status: 503, error: "A geração de imagens está desactivada. Activar RICCE_IMAGE_GENERATION_ENABLED=true depois de rever os limites de utilização." };
+  }
+  if (!env.AI) return { ok: false, status: 503, error: "O binding Workers AI não está configurado." };
+
+  const selected = IMAGE_MODELS[model];
+  if (!selected) return { ok: false, status: 400, error: "Modelo de imagem não permitido." };
+
+  const built = buildColoringPrompt({ prompt, entity, style });
+  if (!built.valid) return { ok: false, status: 400, error: built.error };
+
+  try {
+    const image = await env.AI.run(selected.id, { prompt: built.prompt });
+    if (!image) return { ok: false, status: 502, error: "O fornecedor não devolveu uma imagem." };
+    return {
+      ok: true,
+      image,
+      model: selected.id,
+      entity: built.entity,
+      prompt: built.prompt
+    };
+  } catch (error) {
+    return {
+      ok: false,
+      status: 502,
+      error: "Falha na geração de imagem.",
+      detail: String(error?.message || error).slice(0, 240)
+    };
+  }
+}
