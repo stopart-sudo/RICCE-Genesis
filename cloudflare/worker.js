@@ -5,6 +5,8 @@ import { answerAsShimon } from "./agents/shimon.js";
 import { listEntities } from "./agents/registry.js";
 import { ENTITY_PROFILES } from "./agents/profiles.js";
 import { getColoringStoryPlan, createColoringStoryPrompt } from "./agents/story-forge.js";
+import { listPersonalities } from "./agents/personalities.js";
+import { buildCouncilPrompt } from "./agents/council-engine.js";
 
 const PAGE = `<!doctype html>
 <html lang="pt-PT">
@@ -200,6 +202,43 @@ ${formatPrompt}`;
         });
       } catch (error) {
         return json({ error: "Não foi possível gerar a história nesta tentativa.", detail: String(error?.message || error).slice(0, 250) }, 503);
+      }
+    }
+
+    if (request.method === "GET" && url.pathname === "/api/personalities") {
+      return json({ count: 12, archetypes: listPersonalities(), source: "RICCE Livro Mestre v1.0" });
+    }
+
+    if (request.method === "POST" && url.pathname === "/api/council/meeting") {
+      let body;
+      try { body = await request.json(); } catch { return json({ error: "Pedido JSON inválido." }, 400); }
+      const built = buildCouncilPrompt(body || {});
+      if (!built.topic) return json({ error: "Indica o tema da reunião." }, 400);
+      if (!env.AI) return json({ error: "Workers AI não está configurado." }, 503);
+      try {
+        const result = await env.AI.run("@cf/ibm-granite/granite-4.0-h-micro", {
+          messages: [
+            { role: "system", content: "És o moderador do Conselho das 12 Personalidades do RICCE. Cumpre a ordem e o formato." },
+            { role: "user", content: built.prompt }
+          ],
+          max_tokens: 3000,
+          temperature: 0.4
+        });
+        const transcript = typeof result?.response === "string" ? result.response.trim()
+          : typeof result?.choices?.[0]?.message?.content === "string" ? result.choices[0].message.content.trim()
+          : "";
+        if (!transcript) return json({ error: "O modelo não devolveu a acta da reunião." }, 502);
+        return json({
+          status: "draft-for-human-review",
+          approved: false,
+          topic: built.topic,
+          personalities: built.personalities,
+          sequence: "PER-001 a PER-012; cada intervenção deve considerar as anteriores",
+          inferenceCalls: 1,
+          transcript
+        });
+      } catch (error) {
+        return json({ error: "Falha na reunião do conselho.", detail: String(error?.message || error).slice(0, 250) }, 503);
       }
     }
 
