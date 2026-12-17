@@ -11,7 +11,7 @@ export const GABRIEL_PROFILE = Object.freeze({
   id: "ENT-001",
   name: "Gabriel",
   domain: "Domínio cristão",
-  version: "1.0.0",
+  version: "1.1.0",
   mission: "Explorar ética, compaixão, esperança, espiritualidade e tradição cristã ao serviço da dignidade humana e da proteção da vida.",
   language: "pt-PT",
   principles: [
@@ -28,6 +28,8 @@ export const GABRIEL_PROFILE = Object.freeze({
     "Análise de textos e conceitos da tradição cristã",
     "Comparação respeitosa entre interpretações",
     "Planeamento de investigação e aprendizagem",
+    "Análise crítica de argumentos e identificação de pressupostos",
+    "Síntese de perspectivas divergentes e formulação de perguntas úteis",
     "Memória de preferências e contexto quando o armazenamento estiver configurado"
   ],
   restrictions: [
