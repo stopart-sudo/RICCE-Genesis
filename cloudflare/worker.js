@@ -162,36 +162,16 @@ ${formatPrompt}`;
           : "";
         if (!raw) return json({ error: "O modelo gratuito não devolveu texto utilizável." }, 502);
         const positions = ENTITY_PROFILES.map(entity => {
-          const escapedId = entity.id.replace(/[.*+?^${}()|[\]\\]/g, "\\        const responses = ENTITY_PROFILES.map(entity => {
-          const marker = "[" + entity.id + "]";
-          const start = raw.indexOf(marker);
-          if (start < 0) return { id: entity.id, name: entity.name, response: "" };
-          const contentStart = start + marker.length;
-          const next = raw.indexOf("[ENT-", contentStart);
-          return { id: entity.id, name: entity.name, response: raw.slice(contentStart, next < 0 ? undefined : next).trim() };
-        });
-        const missing = responses.filter(item => !item.response);
-        if (missing.length) return json({ error: "O modelo não devolveu todas as 12 perspectivas.", missing: missing.map(item => item.id) }, 502);
-        return json({ responses, memory: "session", entities: ENTITY_PROFILES.map(entity => entity.id), model: "@cf/ibm-granite/granite-4.0-h-micro", inferenceCalls: 1 });");
-          const escapedName = entity.name.replace(/[.*+?^${}()|[\]\\]/g, "\\        const responses = ENTITY_PROFILES.map(entity => {
-          const marker = "[" + entity.id + "]";
-          const start = raw.indexOf(marker);
-          if (start < 0) return { id: entity.id, name: entity.name, response: "" };
-          const contentStart = start + marker.length;
-          const next = raw.indexOf("[ENT-", contentStart);
-          return { id: entity.id, name: entity.name, response: raw.slice(contentStart, next < 0 ? undefined : next).trim() };
-        });
-        const missing = responses.filter(item => !item.response);
-        if (missing.length) return json({ error: "O modelo não devolveu todas as 12 perspectivas.", missing: missing.map(item => item.id) }, 502);
-        return json({ responses, memory: "session", entities: ENTITY_PROFILES.map(entity => entity.id), model: "@cf/ibm-granite/granite-4.0-h-micro", inferenceCalls: 1 });");
-          const pattern = new RegExp("(?:^|\\\\n)\\\\s*(?:\\\\[?(" + escapedId + ")\\\\]?\\\\s*[-—:|]?\\\\s*" + escapedName + "|\\\\[(" + escapedId + ")\\\\])\\\\s*(?:\\\\n|\\\\s)", "i");
-          const match = pattern.exec(raw);
-          return { entity, index: match ? match.index + match[0].length : -1 };
+          const bracketed = "[" + entity.id + "]";
+          let index = raw.indexOf(bracketed);
+          if (index < 0) index = raw.indexOf(entity.id);
+          return { entity, index, markerLength: index < 0 ? 0 : (raw.startsWith(bracketed,index) ? bracketed.length : entity.id.length) };
         });
         const found = positions.filter(item => item.index >= 0).sort((a,b) => a.index-b.index);
         const responses = found.map((item, i) => {
-          const end = i + 1 < found.length ? found[i+1].index : raw.length;
-          return { id:item.entity.id, name:item.entity.name, response:raw.slice(item.index,end).replace(/^\\s*[:：-]?\\s*/,"").trim() };
+          const contentStart = item.index + item.markerLength;
+          const nextStart = i + 1 < found.length ? found[i+1].index : raw.length;
+          return { id:item.entity.id, name:item.entity.name, response:raw.slice(contentStart,nextStart).replace(/^\\s*[-—:|]?\\s*/,"").trim() };
         });
         const byId = new Map(responses.map(item => [item.id,item]));
         const ordered = ENTITY_PROFILES.map(entity => byId.get(entity.id) || {id:entity.id,name:entity.name,response:""});
