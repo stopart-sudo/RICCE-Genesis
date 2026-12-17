@@ -1,3 +1,4 @@
+import { getCollaborationPlan } from "./agents/collaboration-engine.js";
 import { listResources, evaluateResource, BIONIC_ROADMAP } from "./agents/resource-engine.js";
 import { handleGabriel } from "./agents/gabriel.js";
 import { answerAsShimon } from "./agents/shimon.js";
@@ -164,6 +165,10 @@ ${formatPrompt}`;
       } catch (error) {
         return json({ error: "A inferência gratuita falhou ou atingiu o limite diário.", detail: String(error?.message || error).slice(0, 250) }, 503);
       }
+    }
+
+    if (request.method === "GET" && url.pathname === "/api/collaboration/plan") {
+      return json(getCollaborationPlan());
     }
 
     if (request.method === "GET" && url.pathname === "/api/resources/catalog") {
