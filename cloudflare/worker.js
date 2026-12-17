@@ -148,8 +148,8 @@ Não acrescentes texto antes, entre instruções ou depois das duas secções.`;
           : typeof result?.choices?.[0]?.message?.content === "string" ? result.choices[0].message.content.trim()
           : "";
         if (!raw) return json({ error: "O modelo gratuito não devolveu texto utilizável." }, 502);
-        const gabrielMatch = raw.match(/\\[GABRIEL\\]([\\s\\S]*?)(?=\\[SHIMON\\]|$)/i);
-        const shimonMatch = raw.match(/\\[SHIMON\\]([\\s\\S]*)$/i);
+        const gabrielMatch = raw.match(/\[GABRIEL\]([\s\S]*?)(?=\[SHIMON\]|$)/i);
+        const shimonMatch = raw.match(/\[SHIMON\]([\s\S]*)$/i);
         const gabriel = gabrielMatch?.[1]?.trim() || "";
         const shimon = shimonMatch?.[1]?.trim() || "";
         if (!gabriel || !shimon) {
