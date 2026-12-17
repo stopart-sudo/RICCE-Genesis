@@ -9,7 +9,7 @@ const PAGE = `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#111827">
-<title>RICCE — Gabriel e Shimon</title>
+<title>RICCE — Rede de 12 Entidades</title>
 <style>
 :root{color-scheme:dark;font-family:system-ui,-apple-system,sans-serif}
 *{box-sizing:border-box}
@@ -32,7 +32,7 @@ button:disabled{opacity:.55}
 </style>
 </head>
 <body>
-<header><div class="kicker">RICCE · ENT-001 + ENT-002</div><h1>Gabriel e Shimon</h1><p>Doze entidades operacionais, doze perspectivas distintas, um motor partilhado para reduzir custos.</p></header>
+<header><div class="kicker">RICCE · 12 ENTIDADES</div><h1>Rede de Inteligência, Conhecimento, Consciência e Evolução</h1><p>Doze identidades operacionais, doze perspectivas distintas e um motor partilhado para reduzir custos.</p></header>
 <main>
 <section class="panel">
 <h2>Iniciar conversa</h2>
@@ -138,7 +138,7 @@ ${formatPrompt}`;
       try {
         const result = await env.AI.run("@cf/ibm-granite/granite-4.0-h-micro", {
           messages: [
-            { role: "system", content: "És o motor de duas perspectivas independentes do RICCE. Cumpre rigorosamente o formato pedido." },
+            { role: "system", content: "És o motor partilhado das doze entidades do RICCE. Cumpre rigorosamente o formato pedido." },
             ...safeHistory,
             { role: "user", content: prompt }
           ],
@@ -177,7 +177,7 @@ ${formatPrompt}`;
     }
 
     if (request.method === "GET" && url.pathname === "/api/entities") {
-      return json({count:12,active:2,entities:listEntities()});
+      return json({count:12,active:12,entities:listEntities()});
     }
 
     if (request.method === "GET" && url.pathname === "/api/status") {
