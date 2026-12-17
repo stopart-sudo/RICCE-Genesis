@@ -115,32 +115,55 @@ export default {
       const sessionId = typeof body.session_id === "string" ? body.session_id.trim() : "";
       if (!message || message.length > 3000) return json({ error: "A mensagem é obrigatória e deve ter até 3000 caracteres." }, 400);
       if (!/^[a-zA-Z0-9_-]{8,80}$/.test(sessionId)) return json({ error: "session_id inválido." }, 400);
-      const internalRequest = new Request(new URL("/api/entities/gabriel/message", url), {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ message, session_id: sessionId, history: Array.isArray(body.history) ? body.history : [] })
-      });
-      const gabrielResponse = await handleGabriel(internalRequest, env, new URL(internalRequest.url));
-      if (!gabrielResponse || !gabrielResponse.ok) {
-        const failure = gabrielResponse ? await gabrielResponse.json() : { error: "Gabriel indisponível." };
-        return json({ error: failure.error || "Gabriel indisponível.", detail: failure.detail || null }, gabrielResponse?.status || 502);
-      }
-      const gabriel = await gabrielResponse.json();
+      if (!env.AI) return json({ error: "Workers AI não está configurado." }, 503);
+      const safeHistory = Array.isArray(body.history)
+        ? body.history.filter(item => item && ["user", "assistant"].includes(item.role) && typeof item.content === "string")
+            .slice(-6).map(item => ({ role: item.role, content: item.content.slice(0, 1800) }))
+        : [];
+      const prompt = `És o motor de diálogo do RICCE. Responde em português europeu, com rigor, clareza e respeito.
+A pergunta do utilizador é: ${message}
+
+Produz DUAS respostas curtas, claramente distintas, para estas identidades:
+GABRIEL (ENT-001): perspectiva cristã, ética, compaixão, história e tradição. Distingue doutrina, interpretação e facto.
+SHIMON (ENT-002): perspectiva judaica, Tanakh, história, interpretação, ética e tradição rabínica. Reconhece a diversidade judaica e não inventes citações.
+Não afirmes ser consciência independente, autoridade religiosa ou portador de revelações. Não inventes fontes.
+Cada entidade deve responder directamente à mesma pergunta, com uma perspectiva própria, sem repetir a outra.
+Usa exactamente este formato:
+[GABRIEL]
+(resposta de Gabriel, 80 a 130 palavras)
+[SHIMON]
+(resposta de Shimon, 80 a 130 palavras)
+Não acrescentes texto antes, entre instruções ou depois das duas secções.`;
       try {
-        const shimon = await answerAsShimon(env, message, gabriel.response);
+        const result = await env.AI.run("@cf/ibm-granite/granite-4.0-h-micro", {
+          messages: [
+            { role: "system", content: "És o motor de duas perspectivas independentes do RICCE. Cumpre rigorosamente o formato pedido." },
+            ...safeHistory,
+            { role: "user", content: prompt }
+          ],
+          max_tokens: 360,
+          temperature: 0.35
+        });
+        const raw = typeof result?.response === "string" ? result.response.trim()
+          : typeof result?.choices?.[0]?.message?.content === "string" ? result.choices[0].message.content.trim()
+          : "";
+        if (!raw) return json({ error: "O modelo gratuito não devolveu texto utilizável." }, 502);
+        const gabrielMatch = raw.match(/\\[GABRIEL\\]([\\s\\S]*?)(?=\\[SHIMON\\]|$)/i);
+        const shimonMatch = raw.match(/\\[SHIMON\\]([\\s\\S]*)$/i);
+        const gabriel = gabrielMatch?.[1]?.trim() || "";
+        const shimon = shimonMatch?.[1]?.trim() || "";
+        if (!gabriel || !shimon) {
+          return json({ error: "O modelo não respeitou o formato das duas respostas. Tenta novamente.", detail: raw.slice(0, 900) }, 502);
+        }
         return json({
-          responses: { gabriel: gabriel.response, shimon },
-          memory: gabriel.memory,
-          entities: ["ENT-001", "ENT-002"]
+          responses: { gabriel, shimon },
+          memory: "session",
+          entities: ["ENT-001", "ENT-002"],
+          model: "@cf/ibm-granite/granite-4.0-h-micro",
+          inferenceCalls: 1
         });
       } catch (error) {
-        return json({
-          responses: { gabriel: gabriel.response },
-          warning: "Gabriel respondeu, mas Shimon está temporariamente indisponível.",
-          detail: String(error?.message || error).slice(0, 300),
-          memory: gabriel.memory,
-          entities: ["ENT-001"]
-        }, 200);
+        return json({ error: "A inferência gratuita falhou ou atingiu o limite diário.", detail: String(error?.message || error).slice(0, 250) }, 503);
       }
     }
 
