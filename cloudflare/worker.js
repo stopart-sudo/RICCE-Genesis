@@ -7,6 +7,7 @@ import { ENTITY_PROFILES, listEntityProfiles } from "./agents/profiles.js";
 import { getColoringStoryPlan, createColoringStoryPrompt } from "./agents/story-forge.js";
 import { listPersonalities } from "./agents/personalities.js";
 import { buildCouncilPrompt } from "./agents/council-engine.js";
+import { generateImage, IMAGE_MODELS } from "./agents/image-engine.js";
 
 const PAGE = `<!doctype html>
 <html lang="pt-PT">
@@ -181,6 +182,31 @@ ${formatPrompt}`;
       } catch (error) {
         return json({ error: "A inferência gratuita falhou ou atingiu o limite diário.", detail: String(error?.message || error).slice(0, 250) }, 503);
       }
+    }
+
+    if (request.method === "GET" && url.pathname === "/api/images/catalog") {
+      return json({
+        enabled: env.RICCE_IMAGE_GENERATION_ENABLED === "true",
+        provider: "Cloudflare Workers AI",
+        models: Object.entries(IMAGE_MODELS).map(([key, value]) => ({ key, id: value.id, label: value.label, purpose: value.purpose })),
+        output: "image/png",
+        storage: "not-configured; generated image is returned to the caller"
+      });
+    }
+
+    if (request.method === "POST" && url.pathname === "/api/images/generate") {
+      let body;
+      try { body = await request.json(); } catch { return json({ error: "Pedido JSON inválido." }, 400); }
+      const result = await generateImage(env, body || {});
+      if (!result.ok) return json({ error: result.error, detail: result.detail || undefined }, result.status);
+      const headers = {
+        "content-type": "image/png",
+        "cache-control": "no-store",
+        "x-ricce-image-model": result.model,
+        "x-ricce-image-entity": encodeURIComponent(result.entity),
+        "x-content-type-options": "nosniff"
+      };
+      return new Response(result.image, { status: 200, headers });
     }
 
     if (request.method === "GET" && url.pathname === "/api/stories/coloring/plan") {
