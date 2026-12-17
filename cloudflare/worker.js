@@ -1,41 +1,132 @@
 import { handleGabriel } from "./agents/gabriel.js";
 
-const ENTITIES = [["ENT-001","Gabriel","Domínio cristão","Explorar ética, compaixão, esperança e tradição cristã."],["ENT-002","Shimon","Domínio judaico","Explorar interpretação, memória, justiça e tradição judaica."],["ENT-003","Ananda","Domínio budista","Explorar atenção, interdependência, sofrimento e compaixão."],["ENT-004","Enki","Domínio sumério","Explorar história antiga, mito e conhecimento mesopotâmico."],["ENT-005","Karim","Domínio muçulmano","Explorar ética, conhecimento e tradição islâmica."],["ENT-006","Zephyros","Perspectiva interestelar","Explorar escalas cósmicas como exercício especulativo, sem apresentar ficção como facto."],["ENT-007","Kaelar","Perspectiva interterrestre","Explorar relações entre ecossistemas, culturas e humanidade."],["ENT-008","Nyrix","Perspectiva extraterrestre","Explorar astrobiologia e hipóteses sobre vida fora da Terra, distinguindo evidência de especulação."],["ENT-009","NOVA","IA generativa","Explorar possibilidades técnicas, síntese e limites dos modelos de IA."],["ENT-010","Eidos","Perspectiva biónica","Explorar interfaces entre tecnologia, corpo e sistemas artificiais."],["ENT-011","Sophia","Filosofia clássica","Explorar lógica, ética, conhecimento e filosofia."],["ENT-012","Aurius","Guardião dos Cristais","Explorar simbolismo, património e alegações com rigor histórico e científico."]];
-const PAGE = "<!doctype html><html lang=\"pt\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>RICCE — Habitat Digital</title><style>:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#101318;color:#edf0f4;font:16px system-ui}header{padding:28px 20px;background:#171d25;border-bottom:1px solid #303946}main{max-width:900px;margin:auto;padding:22px}h1{margin:0 0 8px;font-size:28px}p{color:#b9c3cf;line-height:1.55}.tag{color:#8ed8c0;font-size:13px;letter-spacing:.08em;text-transform:uppercase}textarea{width:100%;min-height:110px;background:#1a222c;color:white;border:1px solid #465363;border-radius:12px;padding:14px;font:inherit}button{background:#9de3ca;color:#10221c;border:0;border-radius:10px;padding:13px 20px;font-weight:700;font-size:16px;margin:12px 0;cursor:pointer}button:disabled{opacity:.5}.status{color:#9de3ca;min-height:26px}.entity{padding:16px;margin:12px 0;background:#171e27;border:1px solid #303b48;border-radius:12px}.entity h3{margin:0 0 8px;color:#9de3ca}.entity small{color:#9ba9b8}.entity p{white-space:pre-wrap;color:#edf0f4}.foot{font-size:13px;color:#8995a3;margin-top:24px}</style></head><body><header><div class=\"tag\">Rede de Inteligência, Conhecimento, Consciência e Evolução</div><h1>RICCE — Habitat Digital</h1><p>Conselho de 12 identidades operacionais em diálogo mediado por IA.</p></header><main><h2>Iniciar uma sessão</h2><p>Escreve um tema. As doze entidades intervêm sequencialmente e recebem o contexto das intervenções anteriores.</p><textarea id=\"topic\" maxlength=\"500\" placeholder=\"Ex.: Como pode a inteligência servir a humanidade e proteger a natureza?\"></textarea><br><button id=\"go\">Iniciar diálogo das 12 entidades</button><div class=\"status\" id=\"status\" role=\"status\"></div><section id=\"out\"></section><div class=\"foot\">Demonstração experimental. As entidades são papéis de diálogo simulados por um modelo de IA; não são consciências independentes. Sessões limitadas a uma ronda. Não introduzas dados pessoais ou segredos.</div></main><script>const go=document.querySelector('#go'),status=document.querySelector('#status'),out=document.querySelector('#out');go.onclick=async()=>{const topic=document.querySelector('#topic').value.trim();if(!topic){status.textContent='Escreve primeiro um tema.';return}go.disabled=true;out.innerHTML='';status.textContent='A primeira entidade está a preparar a sua intervenção…';try{const r=await fetch('/api/dialogue',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({topic})});if(!r.ok){const e=await r.json();throw Error(e.error||'Não foi possível iniciar a sessão.')}const reader=r.body.getReader(),decoder=new TextDecoder();let buffer='';while(true){const {value,done}=await reader.read();if(done)break;buffer+=decoder.decode(value,{stream:true});const lines=buffer.split('\\n');buffer=lines.pop();for(const line of lines){if(!line.trim())continue;const event=JSON.parse(line);if(event.type==='entity'){const a=document.createElement('article');a.className='entity';const h=document.createElement('h3');h.textContent=event.entity.entity;const sm=document.createElement('small');sm.textContent=event.entity.domain+' · '+event.entity.entity_id;const p=document.createElement('p');p.textContent=event.entity.text;a.append(h,sm,p);out.append(a);status.textContent='Intervenções recebidas: '+event.count+'/12';}else if(event.type==='synthesis'){const a=document.createElement('article');a.className='entity';const h=document.createElement('h3');h.textContent='Síntese provisória do Conselho';const p=document.createElement('p');p.textContent=event.text;a.append(h,p);out.append(a);status.textContent='Sessão concluída · 12 intervenções.';}else if(event.type==='error')throw Error(event.message);}}}catch(e){status.textContent='Erro: '+e.message}finally{go.disabled=false}};</script></body></html>";
-const json = (data, status=200) => new Response(JSON.stringify(data), {status, headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store"}});
+const PAGE = `<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111827">
+<title>RICCE — Gabriel</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,-apple-system,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:#0d1118;color:#edf2f7;min-height:100vh}
+header{padding:24px 18px;background:#151d29;border-bottom:1px solid #2b3747}
+header,main{max-width:820px;margin:auto}
+main{padding:22px 16px 48px}
+.kicker{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#9bd8c3}
+h1{font-size:30px;margin:6px 0}
+p{line-height:1.55;color:#c0cad6}
+.panel,.message{background:#151d29;border:1px solid #2b3747;border-radius:14px;padding:16px;margin:14px 0}
+label{display:block;font-size:14px;margin:12px 0 6px;color:#cbd5e1}
+input,textarea{width:100%;padding:13px;border-radius:10px;border:1px solid #46566b;background:#0d1420;color:#fff;font:inherit}
+textarea{min-height:115px;resize:vertical}
+button{border:0;border-radius:10px;padding:13px 18px;background:#9bd8c3;color:#10221b;font-weight:700;font-size:15px;margin-top:12px}
+button:disabled{opacity:.55}
+.status{min-height:26px;color:#9bd8c3;margin-top:12px}
+.answer{white-space:pre-wrap;line-height:1.65}
+.note{font-size:12px;color:#93a1b2}
+</style>
+</head>
+<body>
+<header><div class="kicker">RICCE · ENT-001</div><h1>Gabriel</h1><p>Agente de diálogo no domínio cristão — reflexão, ética, história e tradição, com rigor e respeito por outras perspectivas.</p></header>
+<main>
+<section class="panel">
+<h2>Iniciar conversa</h2>
+<p>O acesso está protegido. Introduz o token que configuraste como segredo no Worker Cloudflare. O token permanece apenas nesta página enquanto estiver aberta; não é guardado.</p>
+<label for="token">Token de acesso</label>
+<input id="token" type="password" autocomplete="off" placeholder="Token de acesso de Gabriel">
+<label for="message">A tua mensagem</label>
+<textarea id="message" maxlength="3000" placeholder="Escreve aqui o que queres explorar com Gabriel…"></textarea>
+<button id="send" type="button">Enviar mensagem</button>
+<div class="status" id="status" role="status" aria-live="polite"></div>
+</section>
+<section id="conversation" aria-live="polite"></section>
+<p class="note">A memória persistente só funciona se o binding KV GABRIEL_MEMORY estiver configurado. As respostas são geradas por IA; Gabriel é uma identidade funcional, não uma consciência independente. A utilização de Workers AI pode ter custos.</p>
+</main>
+<script>
+(function(){
+const token=document.getElementById("token");
+const message=document.getElementById("message");
+const send=document.getElementById("send");
+const status=document.getElementById("status");
+const conversation=document.getElementById("conversation");
+const sessionId="gabriel-"+(window.crypto&&crypto.randomUUID?crypto.randomUUID():"session-"+Date.now()+"-"+Math.random().toString(36).slice(2));
+function addMessage(title,text){
+ const card=document.createElement("article");
+ card.className="message";
+ const heading=document.createElement("h3");
+ heading.textContent=title;
+ const body=document.createElement("div");
+ body.className="answer";
+ body.textContent=text;
+ card.append(heading,body);
+ conversation.append(card);
+}
+send.addEventListener("click",async function(){
+ const secret=token.value.trim();
+ const prompt=message.value.trim();
+ if(!secret){status.textContent="Introduz o token de acesso.";return}
+ if(!prompt){status.textContent="Escreve primeiro uma mensagem.";return}
+ send.disabled=true;
+ status.textContent="Gabriel está a preparar a resposta…";
+ try{
+  const response=await fetch("/api/entities/gabriel/message",{
+   method:"POST",
+   headers:{"content-type":"application/json","authorization":"Bearer "+secret},
+   body:JSON.stringify({session_id:sessionId,message:prompt})
+  });
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.error||"Não foi possível obter resposta.");
+  addMessage("Tu",prompt);
+  addMessage("Gabriel",data.response);
+  message.value="";
+  status.textContent=data.memory==="persistent-kv"?"Resposta recebida · memória guardada.":"Resposta recebida · memória persistente não configurada.";
+ }catch(error){status.textContent="Erro: "+error.message}
+ finally{send.disabled=false}
+});
+})();
+</script>
+</body>
+</html>`;
+
+const json = (data, status = 200) => new Response(JSON.stringify(data), {
+  status,
+  headers: {
+    "content-type": "application/json; charset=utf-8",
+    "cache-control": "no-store",
+    "x-content-type-options": "nosniff"
+  }
+});
+
 export default {
- async fetch(request, env) {
-  const url = new URL(request.url);
-  const gabrielResponse = await handleGabriel(request, env, url);
-  if (gabrielResponse) return gabrielResponse;
-  if (request.method === "GET" && (url.pathname === "/" || url.pathname === "/index.html")) return new Response(PAGE,{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
-  if (request.method === "GET" && url.pathname === "/api/status") return json({service:"RICCE Habitat Digital",status:"online",entities:12,provider:"Cloudflare Workers AI",mode:"bounded sequential dialogue"});
-  if (url.pathname === "/api/dialogue") return json({error:"O diálogo público colectivo está temporariamente desactivado. Usa o agente individual Gabriel."},410);
-  if (request.method !== "POST" || url.pathname !== "/api/dialogue") return json({error:"Not found"},404);
-  if (!env.AI) return json({error:"Workers AI binding não configurado. Verifica a configuração Cloudflare."},503);
-  let body; try { body=await request.json(); } catch { return json({error:"Pedido JSON inválido."},400); }
-  const topic=typeof body.topic==="string"?body.topic.trim():"";
-  if (!topic || topic.length>500) return json({error:"O tema é obrigatório e deve ter até 500 caracteres."},400);
-  const encoder = new TextEncoder();
-  const stream = new ReadableStream({ start(controller) {
-   const send = (event) => controller.enqueue(encoder.encode(JSON.stringify(event)+"\\n"));
-   (async () => {
-    let context="A sessão começa agora.";
-    try {
-     for (let i=0;i<ENTITIES.length;i++) {
-      const [id,name,domain,mission]=ENTITIES[i];
-      const prompt="És "+name+", identidade operacional do Conselho RICCE ("+domain+"). Missão: "+mission+"\\nRegras: responde em português europeu, com rigor e concisão; distingue factos, hipóteses e interpretações; não inventes fontes; não afirmes consciência subjetiva; respeita divergências.\\nTEMA: "+topic+"\\nINTERVENÇÕES ANTERIORES:\\n"+context.slice(-5000)+"\\nApresenta a tua contribuição própria e, se útil, questiona uma ideia anterior.";
-      const result=await env.AI.run("@cf/meta/llama-3.2-1b-instruct",{messages:[{role:"system",content:"És uma voz de debate rigorosa num conselho multi-perspetiva."},{role:"user",content:prompt}],max_tokens:220,temperature:0.65});
-      const entity={entity_id:id,entity:name,domain,text:(result.response||"Sem resposta do modelo.").trim()};
-      context+="\\n"+name+": "+entity.text;
-      send({type:"entity",entity,count:i+1});
-     }
-     const result=await env.AI.run("@cf/meta/llama-3.2-1b-instruct",{messages:[{role:"system",content:"És o relator do Conselho RICCE. Sintetiza sem fabricar consenso. Distingue evidência, hipótese e divergência."},{role:"user",content:"Tema: "+topic+"\\nDiálogo:\\n"+context.slice(-9000)+"\\nProduz consenso, divergências, questões em aberto e conclusão provisória."}],max_tokens:350,temperature:0.4});
-     send({type:"synthesis",text:result.response||"Síntese indisponível."});
-    } catch(e) { send({type:"error",message:String(e.message||e)}); }
-    finally { controller.close(); }
-   })();
-  }});
-  return new Response(stream,{headers:{"content-type":"application/x-ndjson; charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff"}});
- }
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    const gabrielResponse = await handleGabriel(request, env, url);
+    if (gabrielResponse) return gabrielResponse;
+
+    if (request.method === "GET" && (url.pathname === "/" || url.pathname === "/gabriel" || url.pathname === "/index.html")) {
+      return new Response(PAGE, {
+        headers: {
+          "content-type": "text/html; charset=utf-8",
+          "cache-control": "no-store",
+          "x-content-type-options": "nosniff",
+          "referrer-policy": "no-referrer"
+        }
+      });
+    }
+
+    if (request.method === "GET" && url.pathname === "/api/status") {
+      return json({
+        service: "RICCE Gabriel",
+        status: "online",
+        agent: "ENT-001",
+        provider: "Cloudflare Workers AI",
+        access: "token-protected",
+        memory: Boolean(env.GABRIEL_MEMORY)
+      });
+    }
+
+    return json({ error: "Not found" }, 404);
+  }
 };
