@@ -34,11 +34,6 @@ button:disabled{opacity:.55}
 <main>
 <section class="panel">
 <h2>Iniciar conversa</h2>
-<p>O acesso está protegido. Introduz o token privado de Gabriel. Podes optar por guardá-lo apenas neste navegador para não o voltares a escrever.</p>
-<label for="token">Token de acesso</label>
-<input id="token" type="password" autocomplete="off" placeholder="Token privado de Gabriel">
-<label class="remember"><input id="remember" type="checkbox" style="width:auto;margin-right:8px"> Manter acesso neste dispositivo</label>
-<p class="note">Usa esta opção apenas num dispositivo pessoal e protegido. O token ficará guardado neste navegador; desmarca-a para o apagar.</p>
 <label for="message">A tua mensagem</label>
 <textarea id="message" maxlength="3000" placeholder="Escreve aqui o que queres explorar com Gabriel…"></textarea>
 <button id="send" type="button">Enviar mensagem</button>
@@ -50,24 +45,7 @@ button:disabled{opacity:.55}
 </main>
 <script>
 (function(){
-const token=document.getElementById("token");
-const remember=document.getElementById("remember");
 const message=document.getElementById("message");
-try {
- const savedToken=localStorage.getItem("ricce_gabriel_access_token");
- if(savedToken){token.value=savedToken;remember.checked=true;}
-} catch {}
-remember.addEventListener("change",function(){
- try {
-  if(!remember.checked)localStorage.removeItem("ricce_gabriel_access_token");
-  else if(token.value.trim())localStorage.setItem("ricce_gabriel_access_token",token.value.trim());
- } catch { status.textContent="Este navegador não permite guardar o acesso."; }
-});
-token.addEventListener("change",function(){
- if(remember.checked){
-  try { localStorage.setItem("ricce_gabriel_access_token",token.value.trim()); } catch {}
- }
-});
 const send=document.getElementById("send");
 const status=document.getElementById("status");
 const conversation=document.getElementById("conversation");
@@ -86,17 +64,14 @@ function addMessage(title,text){
  conversation.append(card);
 }
 send.addEventListener("click",async function(){
- const secret=token.value.trim();
  const prompt=message.value.trim();
- if(remember.checked && secret){try{localStorage.setItem("ricce_gabriel_access_token",secret);}catch{}}
- if(!secret){status.textContent="Introduz o token de acesso.";return}
  if(!prompt){status.textContent="Escreve primeiro uma mensagem.";return}
  send.disabled=true;
  status.textContent="Gabriel está a preparar a resposta…";
  try{
   const response=await fetch("/api/entities/gabriel/message",{
    method:"POST",
-   headers:{"content-type":"application/json","authorization":"Bearer "+secret},
+   headers:{"content-type":"application/json"},
    body:JSON.stringify({session_id:sessionId,message:prompt})
   });
   const data=await response.json();
