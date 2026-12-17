@@ -111,7 +111,7 @@ export async function handleGabriel(request, env, url) {
   ];
 
   try {
-    const result = await env.AI.run("@cf/meta/llama-3.2-1b-instruct", {
+    const result = await env.AI.run("@cf/zai-org/glm-4.7-flash", {
       messages,
       max_tokens: 700,
       temperature: 0.55
@@ -142,6 +142,6 @@ export async function handleGabriel(request, env, url) {
       note: "Gabriel é um agente de IA com identidade funcional; não é uma consciência independente."
     });
   } catch (error) {
-    return json({ error: "Falha na inferência do agente.", detail: String(error?.message || error).slice(0, 240) }, 502);
+    return json({ error: "Falha na inferência do agente.", detail: String(error?.message || error).slice(0, 500), model: "@cf/zai-org/glm-4.7-flash" }, 502);
   }
 }
