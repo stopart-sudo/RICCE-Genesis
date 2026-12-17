@@ -189,9 +189,21 @@ ${formatPrompt}`;
         enabled: env.RICCE_IMAGE_GENERATION_ENABLED === "true",
         provider: "Cloudflare Workers AI",
         models: Object.entries(IMAGE_MODELS).map(([key, value]) => ({ key, id: value.id, label: value.label, purpose: value.purpose })),
-        output: "image/png",
-        storage: "not-configured; generated image is returned to the caller"
+        output: "image/jpeg",
+        storage: Boolean(env.RICCE_ASSETS),
+        protected: true
       });
+    }
+
+    const imageApiAuthorized = () => {
+      const expected = env.RICCE_IMAGE_API_KEY;
+      const supplied = request.headers.get("authorization") || "";
+      return typeof expected === "string" && expected.length >= 24 && supplied === "Bearer " + expected;
+    };
+
+    if (url.pathname.startsWith("/api/images/") && url.pathname !== "/api/images/catalog") {
+      if (!imageApiAuthorized()) return json({ error: "Acesso protegido. A chave de acesso ao Image Engine não está configurada ou não corresponde." }, 401);
+      if (!env.RICCE_ASSETS) return json({ error: "O armazenamento R2 RICCE_ASSETS ainda não está ligado ao Worker." }, 503);
     }
 
     if (request.method === "POST" && url.pathname === "/api/images/generate") {
@@ -199,14 +211,55 @@ ${formatPrompt}`;
       try { body = await request.json(); } catch { return json({ error: "Pedido JSON inválido." }, 400); }
       const result = await generateImage(env, body || {});
       if (!result.ok) return json({ error: result.error, detail: result.detail || undefined }, result.status);
-      const headers = {
-        "content-type": "image/png",
-        "cache-control": "no-store",
-        "x-ricce-image-model": result.model,
-        "x-ricce-image-entity": encodeURIComponent(result.entity),
-        "x-content-type-options": "nosniff"
+      const id = crypto.randomUUID();
+      const imageKey = "images/" + id + ".jpg";
+      const recordKey = "records/" + id + ".json";
+      const record = {
+        id,
+        imageKey,
+        entity: result.entity,
+        model: result.model,
+        prompt: result.prompt,
+        status: "pending-review",
+        approved: false,
+        createdAt: new Date().toISOString()
       };
-      return new Response(result.image, { status: 200, headers });
+      await env.RICCE_ASSETS.put(imageKey, result.bytes, { httpMetadata: { contentType: result.contentType } });
+      await env.RICCE_ASSETS.put(recordKey, JSON.stringify(record), { httpMetadata: { contentType: "application/json" } });
+      return json({ status: "pending-review", record, imageUrl: "/api/images/" + id });
+    }
+
+    if (request.method === "GET" && url.pathname === "/api/images/gallery") {
+      const listed = await env.RICCE_ASSETS.list({ prefix: "records/", limit: 100 });
+      const records = [];
+      for (const object of listed.objects) {
+        const stored = await env.RICCE_ASSETS.get(object.key);
+        if (stored) records.push(await stored.json());
+      }
+      return json({ count: records.length, records });
+    }
+
+    if (request.method === "GET" && /^\\/api\\/images\\/[a-f0-9-]+$/.test(url.pathname)) {
+      const id = url.pathname.split("/").pop();
+      const object = await env.RICCE_ASSETS.get("images/" + id + ".jpg");
+      if (!object) return json({ error: "Imagem não encontrada." }, 404);
+      return new Response(object.body, { headers: { "content-type": "image/jpeg", "cache-control": "private, no-store", "x-content-type-options": "nosniff" } });
+    }
+
+    if (request.method === "POST" && /^\\/api\\/images\\/[a-f0-9-]+\\/approval$/.test(url.pathname)) {
+      let body;
+      try { body = await request.json(); } catch { return json({ error: "Pedido JSON inválido." }, 400); }
+      if (typeof body.approved !== "boolean") return json({ error: "Indica approved como true ou false." }, 400);
+      const id = url.pathname.split("/")[3];
+      const key = "records/" + id + ".json";
+      const stored = await env.RICCE_ASSETS.get(key);
+      if (!stored) return json({ error: "Registo não encontrado." }, 404);
+      const record = await stored.json();
+      record.approved = body.approved;
+      record.status = body.approved ? "approved-for-layout" : "rejected";
+      record.reviewedAt = new Date().toISOString();
+      await env.RICCE_ASSETS.put(key, JSON.stringify(record), { httpMetadata: { contentType: "application/json" } });
+      return json({ record });
     }
 
     if (request.method === "GET" && url.pathname === "/api/stories/coloring/plan") {
