@@ -190,7 +190,8 @@ ${formatPrompt}`;
         provider: "Cloudflare Workers AI",
         models: Object.entries(IMAGE_MODELS).map(([key, value]) => ({ key, id: value.id, label: value.label, purpose: value.purpose })),
         output: "image/jpeg",
-        storage: Boolean(env.RICCE_ASSETS),
+        storage: Boolean(env.RICCE_ASSETS_KV),
+        storageProvider: "Cloudflare Workers KV",
         protected: true
       });
     }
@@ -203,7 +204,7 @@ ${formatPrompt}`;
 
     if (url.pathname.startsWith("/api/images/") && url.pathname !== "/api/images/catalog") {
       if (!imageApiAuthorized()) return json({ error: "Acesso protegido. A chave de acesso ao Image Engine não está configurada ou não corresponde." }, 401);
-      if (!env.RICCE_ASSETS) return json({ error: "O armazenamento R2 RICCE_ASSETS ainda não está ligado ao Worker." }, 503);
+      if (!env.RICCE_ASSETS_KV) return json({ error: "O namespace Workers KV RICCE_ASSETS_KV ainda não está ligado ao Worker." }, 503);
     }
 
     if (request.method === "POST" && url.pathname === "/api/images/generate") {
@@ -224,26 +225,28 @@ ${formatPrompt}`;
         approved: false,
         createdAt: new Date().toISOString()
       };
-      await env.RICCE_ASSETS.put(imageKey, result.bytes, { httpMetadata: { contentType: result.contentType } });
-      await env.RICCE_ASSETS.put(recordKey, JSON.stringify(record), { httpMetadata: { contentType: "application/json" } });
+      await env.RICCE_ASSETS_KV.put(imageKey, result.bytes);
+      await env.RICCE_ASSETS_KV.put(recordKey, JSON.stringify(record));
       return json({ status: "pending-review", record, imageUrl: "/api/images/" + id });
     }
 
     if (request.method === "GET" && url.pathname === "/api/images/gallery") {
-      const listed = await env.RICCE_ASSETS.list({ prefix: "records/", limit: 100 });
+      const listed = await env.RICCE_ASSETS_KV.list({ prefix: "records/", limit: 100 });
       const records = [];
-      for (const object of listed.objects) {
-        const stored = await env.RICCE_ASSETS.get(object.key);
-        if (stored) records.push(await stored.json());
+      for (const object of listed.keys) {
+        const stored = await env.RICCE_ASSETS_KV.get(object.name);
+        if (stored) {
+          try { records.push(JSON.parse(stored)); } catch { /* ignore malformed metadata */ }
+        }
       }
       return json({ count: records.length, records });
     }
 
     if (request.method === "GET" && /^\\/api\\/images\\/[a-f0-9-]+$/.test(url.pathname)) {
       const id = url.pathname.split("/").pop();
-      const object = await env.RICCE_ASSETS.get("images/" + id + ".jpg");
+      const object = await env.RICCE_ASSETS_KV.get("images/" + id + ".jpg", "arrayBuffer");
       if (!object) return json({ error: "Imagem não encontrada." }, 404);
-      return new Response(object.body, { headers: { "content-type": "image/jpeg", "cache-control": "private, no-store", "x-content-type-options": "nosniff" } });
+      return new Response(object, { headers: { "content-type": "image/jpeg", "cache-control": "private, no-store", "x-content-type-options": "nosniff" } });
     }
 
     if (request.method === "POST" && /^\\/api\\/images\\/[a-f0-9-]+\\/approval$/.test(url.pathname)) {
@@ -252,13 +255,13 @@ ${formatPrompt}`;
       if (typeof body.approved !== "boolean") return json({ error: "Indica approved como true ou false." }, 400);
       const id = url.pathname.split("/")[3];
       const key = "records/" + id + ".json";
-      const stored = await env.RICCE_ASSETS.get(key);
+      const stored = await env.RICCE_ASSETS_KV.get(key);
       if (!stored) return json({ error: "Registo não encontrado." }, 404);
-      const record = await stored.json();
+      const record = JSON.parse(stored);
       record.approved = body.approved;
       record.status = body.approved ? "approved-for-layout" : "rejected";
       record.reviewedAt = new Date().toISOString();
-      await env.RICCE_ASSETS.put(key, JSON.stringify(record), { httpMetadata: { contentType: "application/json" } });
+      await env.RICCE_ASSETS_KV.put(key, JSON.stringify(record));
       return json({ record });
     }
 
