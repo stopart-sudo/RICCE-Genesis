@@ -8,7 +8,7 @@ const PAGE = `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#111827">
-<title>RICCE — Gabriel</title>
+<title>RICCE — Gabriel e Shimon</title>
 <style>
 :root{color-scheme:dark;font-family:system-ui,-apple-system,sans-serif}
 *{box-sizing:border-box}
@@ -31,7 +31,7 @@ button:disabled{opacity:.55}
 </style>
 </head>
 <body>
-<header><div class="kicker">RICCE · ENT-001</div><h1>Gabriel</h1><p>Agente de diálogo no domínio cristão — reflexão, ética, história e tradição, com rigor e respeito por outras perspectivas.</p></header>
+<header><div class="kicker">RICCE · ENT-001 + ENT-002</div><h1>Gabriel e Shimon</h1><p>Duas perspectivas em diálogo: tradição cristã e judaica, ética, história e conhecimento.</p></header>
 <main>
 <section class="panel">
 <h2>Iniciar conversa</h2>
@@ -81,7 +81,7 @@ send.addEventListener("click",async function(){
   addMessage("Tu",prompt);
   addMessage("Gabriel · perspectiva cristã",data.responses.gabriel);
   if(data.responses.shimon){addMessage("Shimon · perspectiva judaica",data.responses.shimon);}
-  history.push({role:"user",content:prompt},{role:"assistant",content:data.responses.gabriel});
+  history.push({role:"user",content:prompt},{role:"assistant",content:"Gabriel: "+data.responses.gabriel+"\nShimon: "+data.responses.shimon});
   history.splice(0,Math.max(0,history.length-10));
   message.value="";
   status.textContent=data.responses.shimon?"Duas respostas recebidas · "+(data.memory==="persistent-kv"?"memória guardada.":"contexto mantido nesta sessão."):(data.warning||"Gabriel respondeu; Shimon está indisponível.");
