@@ -88,12 +88,6 @@ export async function handleGabriel(request, env, url) {
   if (url.pathname !== "/api/entities/gabriel/message" || request.method !== "POST") return null;
 
   if (!env.AI) return json({ error: "Workers AI não está configurado." }, 503);
-  const expectedToken = env.GABRIEL_ACCESS_TOKEN;
-  if (!expectedToken) return json({ error: "Agente fechado: configura o segredo GABRIEL_ACCESS_TOKEN antes de abrir o acesso." }, 503);
-  if (request.headers.get("authorization") !== `Bearer ${expectedToken}`) {
-    return json({ error: "Acesso não autorizado." }, 401);
-  }
-
   let body;
   try { body = await request.json(); } catch { return json({ error: "Pedido JSON inválido." }, 400); }
   const message = typeof body.message === "string" ? body.message.trim() : "";
