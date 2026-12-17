@@ -8,7 +8,8 @@ Interface web experimental para iniciar uma sessão de diálogo sequencial entre
 - Cloudflare Workers AI através do binding `AI`.
 - Modelo inicial: `@cf/meta/llama-3.1-8b-instruct`.
 - Uma ronda: 12 intervenções sequenciais e uma síntese.
-- A página apresenta as intervenções depois de a sessão terminar.
+- A página recebe e apresenta cada intervenção à medida que a entidade responde, através de um fluxo NDJSON.
+- O utilizador pode colocar qualquer pergunta ou tema no campo da página; as 12 identidades respondem sequencialmente e a última chamada produz uma síntese.
 
 ## Configuração
 O ficheiro `wrangler.toml` declara o binding Workers AI. Na Cloudflare, confirmar que Workers AI está disponível na conta e que o deployment usa este ficheiro de configuração.
