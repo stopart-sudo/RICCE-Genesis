@@ -51,6 +51,7 @@ const send=document.getElementById("send");
 const status=document.getElementById("status");
 const conversation=document.getElementById("conversation");
 const roster=document.getElementById("roster");
+const history=[];
 fetch("/api/entities").then(r=>r.json()).then(data=>{roster.textContent="";data.entities.forEach(entity=>{const row=document.createElement("p");row.textContent=entity.id+" · "+entity.name+" — "+(entity.chat?"ACTIVO":"Preparado · inactivo");roster.append(row);});}).catch(()=>{roster.textContent="Não foi possível carregar o registo.";});
 const sessionId="gabriel-"+(window.crypto&&crypto.randomUUID?crypto.randomUUID():"session-"+Date.now()+"-"+Math.random().toString(36).slice(2));
 function addMessage(title,text){
@@ -73,15 +74,17 @@ send.addEventListener("click",async function(){
   const response=await fetch("/api/dialogue",{
    method:"POST",
    headers:{"content-type":"application/json"},
-   body:JSON.stringify({session_id:sessionId,message:prompt})
+   body:JSON.stringify({session_id:sessionId,message:prompt,history})
   });
   const data=await response.json();
   if(!response.ok)throw new Error(data.error||"Não foi possível obter resposta.");
   addMessage("Tu",prompt);
   addMessage("Gabriel · perspectiva cristã",data.responses.gabriel);
-  addMessage("Shimon · perspectiva judaica",data.responses.shimon);
+  if(data.responses.shimon){addMessage("Shimon · perspectiva judaica",data.responses.shimon);}
+  history.push({role:"user",content:prompt},{role:"assistant",content:data.responses.gabriel});
+  history.splice(0,Math.max(0,history.length-10));
   message.value="";
-  status.textContent="Duas respostas recebidas · "+(data.memory==="persistent-kv"?"memória de Gabriel guardada.":"memória persistente não configurada.");
+  status.textContent=data.responses.shimon?"Duas respostas recebidas · "+(data.memory==="persistent-kv"?"memória guardada.":"contexto mantido nesta sessão."):(data.warning||"Gabriel respondeu; Shimon está indisponível.");
  }catch(error){status.textContent="Erro: "+error.message}
  finally{send.disabled=false}
 });
