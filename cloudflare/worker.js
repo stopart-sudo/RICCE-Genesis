@@ -1,3 +1,4 @@
+import { listResources, evaluateResource, BIONIC_ROADMAP } from "./agents/resource-engine.js";
 import { handleGabriel } from "./agents/gabriel.js";
 import { answerAsShimon } from "./agents/shimon.js";
 import { listEntities } from "./agents/registry.js";
@@ -163,6 +164,18 @@ ${formatPrompt}`;
       } catch (error) {
         return json({ error: "A inferência gratuita falhou ou atingiu o limite diário.", detail: String(error?.message || error).slice(0, 250) }, 503);
       }
+    }
+
+    if (request.method === "GET" && url.pathname === "/api/resources/catalog") {
+      return json({count:listResources().length,mode:"planning-only",resources:listResources()});
+    }
+    if (request.method === "POST" && url.pathname === "/api/resources/evaluate") {
+      let body;
+      try { body = await request.json(); } catch { return json({error:"Pedido JSON inválido."},400); }
+      return json(evaluateResource(body), evaluateResource(body).valid ? 200 : 400);
+    }
+    if (request.method === "GET" && url.pathname === "/api/bionics/roadmap") {
+      return json({status:"research-roadmap",autonomousHardwareControl:false,stages:BIONIC_ROADMAP});
     }
 
     if (request.method === "GET" && (url.pathname === "/" || url.pathname === "/gabriel" || url.pathname === "/index.html")) {
