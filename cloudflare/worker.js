@@ -1,4 +1,5 @@
 import { handleGabriel } from "./agents/gabriel.js";
+import { listEntities } from "./agents/registry.js";
 
 const PAGE = `<!doctype html>
 <html lang="pt-PT">
@@ -41,6 +42,7 @@ button:disabled{opacity:.55}
 <button id="send" type="button">Enviar mensagem</button>
 <div class="status" id="status" role="status" aria-live="polite"></div>
 </section>
+<section class="panel"><h2>As 12 entidades</h2><p>O RICCE reconhece as doze identidades. Nesta fase, apenas Gabriel está activo; as outras onze estão registadas e reservadas para desenvolvimento futuro.</p><div id="roster">A carregar registo…</div></section>
 <section id="conversation" aria-live="polite"></section>
 <p class="note">A memória persistente só funciona se o binding KV GABRIEL_MEMORY estiver configurado. As respostas são geradas por IA; Gabriel é uma identidade funcional, não uma consciência independente. A utilização de Workers AI pode ter custos.</p>
 </main>
@@ -51,6 +53,8 @@ const message=document.getElementById("message");
 const send=document.getElementById("send");
 const status=document.getElementById("status");
 const conversation=document.getElementById("conversation");
+const roster=document.getElementById("roster");
+fetch("/api/entities").then(r=>r.json()).then(data=>{roster.textContent="";data.entities.forEach(entity=>{const row=document.createElement("p");row.textContent=entity.id+" · "+entity.name+" — "+(entity.chat?"ACTIVO":"Preparado · inactivo");roster.append(row);});}).catch(()=>{roster.textContent="Não foi possível carregar o registo.";});
 const sessionId="gabriel-"+(window.crypto&&crypto.randomUUID?crypto.randomUUID():"session-"+Date.now()+"-"+Math.random().toString(36).slice(2));
 function addMessage(title,text){
  const card=document.createElement("article");
@@ -114,6 +118,10 @@ export default {
           "referrer-policy": "no-referrer"
         }
       });
+    }
+
+    if (request.method === "GET" && url.pathname === "/api/entities") {
+      return json({count:12,active:1,entities:listEntities()});
     }
 
     if (request.method === "GET" && url.pathname === "/api/status") {
