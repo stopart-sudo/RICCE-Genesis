@@ -242,14 +242,14 @@ ${formatPrompt}`;
       return json({ count: records.length, records });
     }
 
-    if (request.method === "GET" && /^\\/api\\/images\\/[a-f0-9-]+$/.test(url.pathname)) {
+    if (request.method === "GET" && /^\/api\/images\/[a-f0-9-]+$/.test(url.pathname)) {
       const id = url.pathname.split("/").pop();
       const object = await env.RICCE_ASSETS_KV.get("images/" + id + ".jpg", "arrayBuffer");
       if (!object) return json({ error: "Imagem não encontrada." }, 404);
       return new Response(object, { headers: { "content-type": "image/jpeg", "cache-control": "private, no-store", "x-content-type-options": "nosniff" } });
     }
 
-    if (request.method === "POST" && /^\\/api\\/images\\/[a-f0-9-]+\\/approval$/.test(url.pathname)) {
+    if (request.method === "POST" && /^\/api\/images\/[a-f0-9-]+\/approval$/.test(url.pathname)) {
       let body;
       try { body = await request.json(); } catch { return json({ error: "Pedido JSON inválido." }, 400); }
       if (typeof body.approved !== "boolean") return json({ error: "Indica approved como true ou false." }, 400);
