@@ -4,6 +4,7 @@ import { handleGabriel } from "./agents/gabriel.js";
 import { answerAsShimon } from "./agents/shimon.js";
 import { listEntities } from "./agents/registry.js";
 import { ENTITY_PROFILES } from "./agents/profiles.js";
+import { getColoringStoryPlan, createColoringStoryPrompt } from "./agents/story-forge.js";
 
 const PAGE = `<!doctype html>
 <html lang="pt-PT">
@@ -164,6 +165,41 @@ ${formatPrompt}`;
         return json({ responses, memory: "session", entities: ENTITY_PROFILES.map(entity => entity.id), model: "@cf/ibm-granite/granite-4.0-h-micro", inferenceCalls: 1 });
       } catch (error) {
         return json({ error: "A inferência gratuita falhou ou atingiu o limite diário.", detail: String(error?.message || error).slice(0, 250) }, 503);
+      }
+    }
+
+    if (request.method === "GET" && url.pathname === "/api/stories/coloring/plan") {
+      return json(getColoringStoryPlan());
+    }
+
+    if (request.method === "POST" && url.pathname === "/api/stories/coloring/create") {
+      let body;
+      try { body = await request.json(); } catch { return json({ error: "Pedido JSON inválido." }, 400); }
+      if (!env.AI) return json({ error: "Workers AI não está configurado." }, 503);
+      const built = createColoringStoryPrompt(body || {});
+      try {
+        const result = await env.AI.run("@cf/ibm-granite/granite-4.0-h-micro", {
+          messages: [
+            { role: "system", content: "És a oficina editorial colaborativa do RICCE. Segue o formato pedido, escreve em português europeu e mantém originalidade." },
+            { role: "user", content: built.prompt }
+          ],
+          max_tokens: 2400,
+          temperature: 0.55
+        });
+        const story = typeof result?.response === "string" ? result.response.trim()
+          : typeof result?.choices?.[0]?.message?.content === "string" ? result.choices[0].message.content.trim()
+          : "";
+        if (!story) return json({ error: "O modelo não devolveu uma história utilizável." }, 502);
+        return json({
+          status: "draft",
+          approvedForPublication: false,
+          series: built.series,
+          contributors: 12,
+          model: "@cf/ibm-granite/granite-4.0-h-micro",
+          story
+        });
+      } catch (error) {
+        return json({ error: "Não foi possível gerar a história nesta tentativa.", detail: String(error?.message || error).slice(0, 250) }, 503);
       }
     }
 
