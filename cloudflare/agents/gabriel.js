@@ -116,8 +116,13 @@ export async function handleGabriel(request, env, url) {
       max_tokens: 700,
       temperature: 0.55
     });
-    const answer = typeof result?.response === "string" ? result.response.trim() : "";
-    if (!answer) return json({ error: "O modelo não devolveu uma resposta utilizável." }, 502);
+    const rawAnswer =
+      (typeof result?.response === "string" && result.response) ||
+      (typeof result?.choices?.[0]?.message?.content === "string" && result.choices[0].message.content) ||
+      (typeof result?.choices?.[0]?.text === "string" && result.choices[0].text) ||
+      "";
+    const answer = rawAnswer.trim();
+    if (!answer) return json({ error: "O modelo respondeu num formato inesperado.", detail: JSON.stringify(result).slice(0, 700) }, 502);
 
     const updatedHistory = [
       ...history,
