@@ -25,3 +25,20 @@ GET /api/collaboration/plan returns the current cooperative workflows in read-on
 GET /api/resources/catalog returns resource hypotheses.
 POST /api/resources/evaluate calculates a simple scenario from user-supplied assumptions only.
 These routes do not execute external actions or persist commercial records.
+
+
+## Expanded 12-collaborator workstreams
+The directory endpoint GET /api/collaboration/directory exposes the 12 role profiles and six coordinated workstreams:
+- Websites and digital publishing.
+- Video and media monetisation.
+- Print-on-demand and digital goods.
+- Mining profitability research.
+- Investment research.
+- Grants and partnerships.
+
+Mining and investment are research-only in this release. Mining calculations must include hardware ownership/permission, energy consumption, electricity price, pool/network fees, difficulty and asset-price volatility. No mining runs on Cloudflare Workers or third-party resources.
+
+Investment research uses dated public information, scenario analysis, fees, liquidity and downside risk. It does not place orders, manage wallets, custody assets or promise returns. Any real investment decision remains with the human owner. I'm not a financial advisor.
+
+## Financial and legal safeguards
+All revenue, bank accounts, platform payouts and contracts belong to a responsible human or legally constituted organisation. No entity may open accounts, transfer funds, publish, spend, trade, mine or enter agreements without explicit human approval.
