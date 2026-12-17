@@ -1,4 +1,5 @@
 import { handleGabriel } from "./agents/gabriel.js";
+import { answerAsShimon } from "./agents/shimon.js";
 import { listEntities } from "./agents/registry.js";
 
 const PAGE = `<!doctype html>
@@ -39,7 +40,7 @@ button:disabled{opacity:.55}
 <button id="send" type="button">Enviar mensagem</button>
 <div class="status" id="status" role="status" aria-live="polite"></div>
 </section>
-<section class="panel"><h2>As 12 entidades</h2><p>O RICCE reconhece as doze identidades. Nesta fase, apenas Gabriel está activo; as outras onze estão registadas e reservadas para desenvolvimento futuro.</p><div id="roster">A carregar registo…</div></section>
+<section class="panel"><h2>As 12 entidades</h2><p>O RICCE reconhece as doze identidades. Gabriel e Shimon estão activos e oferecem duas perspectivas complementares; as outras dez entidades estão registadas para desenvolvimento futuro.</p><div id="roster">A carregar registo…</div></section>
 <section id="conversation" aria-live="polite"></section>
 <p class="note">A memória persistente só funciona se o binding KV GABRIEL_MEMORY estiver configurado. As respostas são geradas por IA; Gabriel é uma identidade funcional, não uma consciência independente. A utilização de Workers AI pode ter custos.</p>
 </main>
@@ -67,9 +68,9 @@ send.addEventListener("click",async function(){
  const prompt=message.value.trim();
  if(!prompt){status.textContent="Escreve primeiro uma mensagem.";return}
  send.disabled=true;
- status.textContent="Gabriel está a preparar a resposta…";
+ status.textContent="Gabriel e Shimon estão a preparar duas perspectivas…";
  try{
-  const response=await fetch("/api/entities/gabriel/message",{
+  const response=await fetch("/api/dialogue",{
    method:"POST",
    headers:{"content-type":"application/json"},
    body:JSON.stringify({session_id:sessionId,message:prompt})
@@ -77,9 +78,10 @@ send.addEventListener("click",async function(){
   const data=await response.json();
   if(!response.ok)throw new Error(data.error||"Não foi possível obter resposta.");
   addMessage("Tu",prompt);
-  addMessage("Gabriel",data.response);
+  addMessage("Gabriel · perspectiva cristã",data.responses.gabriel);
+  addMessage("Shimon · perspectiva judaica",data.responses.shimon);
   message.value="";
-  status.textContent=data.memory==="persistent-kv"?"Resposta recebida · memória guardada.":"Resposta recebida · memória persistente não configurada.";
+  status.textContent="Duas respostas recebidas · "+(data.memory==="persistent-kv"?"memória de Gabriel guardada.":"memória persistente não configurada.");
  }catch(error){status.textContent="Erro: "+error.message}
  finally{send.disabled=false}
 });
@@ -103,6 +105,42 @@ export default {
     const gabrielResponse = await handleGabriel(request, env, url);
     if (gabrielResponse) return gabrielResponse;
 
+    if (request.method === "POST" && url.pathname === "/api/dialogue") {
+      let body;
+      try { body = await request.json(); } catch { return json({ error: "Pedido JSON inválido." }, 400); }
+      const message = typeof body.message === "string" ? body.message.trim() : "";
+      const sessionId = typeof body.session_id === "string" ? body.session_id.trim() : "";
+      if (!message || message.length > 3000) return json({ error: "A mensagem é obrigatória e deve ter até 3000 caracteres." }, 400);
+      if (!/^[a-zA-Z0-9_-]{8,80}$/.test(sessionId)) return json({ error: "session_id inválido." }, 400);
+      const internalRequest = new Request(new URL("/api/entities/gabriel/message", url), {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ message, session_id: sessionId })
+      });
+      const gabrielResponse = await handleGabriel(internalRequest, env, new URL(internalRequest.url));
+      if (!gabrielResponse || !gabrielResponse.ok) {
+        const failure = gabrielResponse ? await gabrielResponse.json() : { error: "Gabriel indisponível." };
+        return json({ error: failure.error || "Gabriel indisponível.", detail: failure.detail || null }, gabrielResponse?.status || 502);
+      }
+      const gabriel = await gabrielResponse.json();
+      try {
+        const shimon = await answerAsShimon(env, message, gabriel.response);
+        return json({
+          responses: { gabriel: gabriel.response, shimon },
+          memory: gabriel.memory,
+          entities: ["ENT-001", "ENT-002"]
+        });
+      } catch (error) {
+        return json({
+          responses: { gabriel: gabriel.response },
+          warning: "Gabriel respondeu, mas Shimon está temporariamente indisponível.",
+          detail: String(error?.message || error).slice(0, 300),
+          memory: gabriel.memory,
+          entities: ["ENT-001"]
+        }, 200);
+      }
+    }
+
     if (request.method === "GET" && (url.pathname === "/" || url.pathname === "/gabriel" || url.pathname === "/index.html")) {
       return new Response(PAGE, {
         headers: {
@@ -115,7 +153,7 @@ export default {
     }
 
     if (request.method === "GET" && url.pathname === "/api/entities") {
-      return json({count:12,active:1,entities:listEntities()});
+      return json({count:12,active:2,entities:listEntities()});
     }
 
     if (request.method === "GET" && url.pathname === "/api/status") {
@@ -124,7 +162,8 @@ export default {
         status: "online",
         agent: "ENT-001",
         provider: "Cloudflare Workers AI",
-        access: "token-protected",
+        access: "public",
+        activeEntities: 2,
         memory: Boolean(env.GABRIEL_MEMORY)
       });
     }
