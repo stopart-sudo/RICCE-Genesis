@@ -12,7 +12,7 @@ export const IMAGE_MODELS = Object.freeze({
   },
 });
 
-const MAX_PROMPT_LENGTH = 6000;
+const MAX_PROMPT_LENGTH = 1000;
 
 export function buildColoringPrompt({ prompt, entity, style } = {}) {
   const cleanPrompt = typeof prompt === "string" ? prompt.trim() : "";
@@ -21,14 +21,19 @@ export function buildColoringPrompt({ prompt, entity, style } = {}) {
     return { valid: false, error: `A descrição não pode exceder ${MAX_PROMPT_LENGTH} caracteres.` };
   }
 
-  const cleanEntity = typeof entity === "string" ? entity.trim().slice(0, 80) : "RICCE";
-  const cleanStyle = typeof style === "string" ? style.trim().slice(0, 300) : "";
+  const cleanEntity = typeof entity === "string" ? entity.trim().slice(0, 60) : "RICCE";
+  const cleanStyle = typeof style === "string" ? style.trim().slice(0, 200) : "";
   const finalPrompt = [
     cleanPrompt,
     cleanStyle,
     "Create a printable coloring-book illustration: pure black ink line art on a clean white background, crisp closed contours, consistent fine outlines, no color, no grayscale, no gradients, no shadows, no lettering, no watermark, no page mockup. Centered portrait composition with generous white margins and clearly separated regions suitable for coloring.",
     `Creative contribution: ${cleanEntity}. The result must be original and suitable for commercial review.`
   ].filter(Boolean).join("\n\n");
+
+  // Cloudflare FLUX.1 Schnell accepts prompts up to 2048 characters.
+  if (finalPrompt.length > 2048) {
+    return { valid: false, error: "A descrição final excede o limite de 2048 caracteres do modelo FLUX." };
+  }
 
   return { valid: true, prompt: finalPrompt, entity: cleanEntity };
 }
