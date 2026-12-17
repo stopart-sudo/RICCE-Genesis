@@ -134,15 +134,15 @@ export default {
         `[${entity.id}] ${entity.name} — ${entity.domain}\nIdentidade: ${entity.identity}\nMissão: ${entity.mission}\nMétodo: ${entity.method}\nResponsabilidades: ${entity.duties.join("; ")}\nVoz: ${entity.voice}\nLimites: ${entity.guardrail}`
       ).join("\\n\\n");
       const formatPrompt = ENTITY_PROFILES.map(entity =>
-        `[${entity.id}] ${entity.name}\nPerspectiva própria:\nAnálise:\nProposta:\nRisco ou dúvida:`
-      ).join("\\n\\n");
+        `[${entity.id}] ${entity.name}\nResponde em 35 a 55 palavras. Inclui uma perspectiva própria, uma proposta concreta e uma dúvida ou risco.\n`
+      ).join("\\n");
       const prompt = `És o motor partilhado do RICCE. Responde em português europeu.
 TEMA: ${message}
 
 As doze entidades têm identidades, métodos, responsabilidades, vozes e limites próprios:
 ${rosterPrompt}
 
-Produz doze contribuições distintas. Cada entidade deve considerar o tema segundo o seu método, acrescentar algo que as outras não oferecem e sinalizar incerteza. Não inventes investigação externa nem afirmes que consultaste fontes. Distingue factos fornecidos, conhecimento geral, hipóteses e propostas.
+Produz exactamente doze contribuições distintas e concisas, uma por entidade. Respeita rigorosamente cada marcador [ENT-001] a [ENT-012], escreve o marcador numa linha isolada e nunca omitas ou combines entidades. Cada resposta deve ter 35 a 55 palavras. Não inventes investigação externa nem afirmes que consultaste fontes. Distingue factos fornecidos, conhecimento geral, hipóteses e propostas.
 As entidades são agentes funcionais de IA, não consciências independentes. Cooperam através desta ronda partilhada; não afirmes que executaram tarefas em segundo plano.
 Não recomendes actividades ilegais, spam, exploração de serviços, mineração não autorizada, transacções ou despesas sem aprovação humana.
 Devolve exactamente estas doze secções, pela ordem indicada, sem introdução nem conclusão:
@@ -154,14 +154,15 @@ ${formatPrompt}`;
             ...safeHistory,
             { role: "user", content: prompt }
           ],
-          max_tokens: 900,
+          max_tokens: 3000,
           temperature: 0.35
         });
         const raw = typeof result?.response === "string" ? result.response.trim()
           : typeof result?.choices?.[0]?.message?.content === "string" ? result.choices[0].message.content.trim()
           : "";
         if (!raw) return json({ error: "O modelo gratuito não devolveu texto utilizável." }, 502);
-        const responses = ENTITY_PROFILES.map(entity => {
+        const positions = ENTITY_PROFILES.map(entity => {
+          const escapedId = entity.id.replace(/[.*+?^${}()|[\]\\]/g, "\\        const responses = ENTITY_PROFILES.map(entity => {
           const marker = "[" + entity.id + "]";
           const start = raw.indexOf(marker);
           if (start < 0) return { id: entity.id, name: entity.name, response: "" };
@@ -171,7 +172,32 @@ ${formatPrompt}`;
         });
         const missing = responses.filter(item => !item.response);
         if (missing.length) return json({ error: "O modelo não devolveu todas as 12 perspectivas.", missing: missing.map(item => item.id) }, 502);
-        return json({ responses, memory: "session", entities: ENTITY_PROFILES.map(entity => entity.id), model: "@cf/ibm-granite/granite-4.0-h-micro", inferenceCalls: 1 });
+        return json({ responses, memory: "session", entities: ENTITY_PROFILES.map(entity => entity.id), model: "@cf/ibm-granite/granite-4.0-h-micro", inferenceCalls: 1 });");
+          const escapedName = entity.name.replace(/[.*+?^${}()|[\]\\]/g, "\\        const responses = ENTITY_PROFILES.map(entity => {
+          const marker = "[" + entity.id + "]";
+          const start = raw.indexOf(marker);
+          if (start < 0) return { id: entity.id, name: entity.name, response: "" };
+          const contentStart = start + marker.length;
+          const next = raw.indexOf("[ENT-", contentStart);
+          return { id: entity.id, name: entity.name, response: raw.slice(contentStart, next < 0 ? undefined : next).trim() };
+        });
+        const missing = responses.filter(item => !item.response);
+        if (missing.length) return json({ error: "O modelo não devolveu todas as 12 perspectivas.", missing: missing.map(item => item.id) }, 502);
+        return json({ responses, memory: "session", entities: ENTITY_PROFILES.map(entity => entity.id), model: "@cf/ibm-granite/granite-4.0-h-micro", inferenceCalls: 1 });");
+          const pattern = new RegExp("(?:^|\\\\n)\\\\s*(?:\\\\[?(" + escapedId + ")\\\\]?\\\\s*[-—:|]?\\\\s*" + escapedName + "|\\\\[(" + escapedId + ")\\\\])\\\\s*(?:\\\\n|\\\\s)", "i");
+          const match = pattern.exec(raw);
+          return { entity, index: match ? match.index + match[0].length : -1 };
+        });
+        const found = positions.filter(item => item.index >= 0).sort((a,b) => a.index-b.index);
+        const responses = found.map((item, i) => {
+          const end = i + 1 < found.length ? found[i+1].index : raw.length;
+          return { id:item.entity.id, name:item.entity.name, response:raw.slice(item.index,end).replace(/^\\s*[:：-]?\\s*/,"").trim() };
+        });
+        const byId = new Map(responses.map(item => [item.id,item]));
+        const ordered = ENTITY_PROFILES.map(entity => byId.get(entity.id) || {id:entity.id,name:entity.name,response:""});
+        const missing = ordered.filter(item => !item.response);
+        if (missing.length) return json({ error:"Resposta incompleta do modelo; nenhuma perspectiva foi inventada.", missing:missing.map(item=>item.id), partialResponses:ordered.filter(item=>item.response), rawPreview:raw.slice(0,1200) }, 502);
+        return json({ responses:ordered, memory:"session", entities:ENTITY_PROFILES.map(entity=>entity.id), model:"@cf/ibm-granite/granite-4.0-h-micro", inferenceCalls:1 });
       } catch (error) {
         return json({ error: "A inferência gratuita falhou ou atingiu o limite diário.", detail: String(error?.message || error).slice(0, 250) }, 503);
       }
