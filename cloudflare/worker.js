@@ -225,7 +225,7 @@ ${formatPrompt}`;
         approved: false,
         createdAt: new Date().toISOString()
       };
-      await env.RICCE_ASSETS_KV.put(imageKey, result.bytes);
+      await env.RICCE_ASSETS_KV.put(imageKey, result.bytes.buffer.slice(result.bytes.byteOffset, result.bytes.byteOffset + result.bytes.byteLength));
       await env.RICCE_ASSETS_KV.put(recordKey, JSON.stringify(record));
       return json({ status: "pending-review", record, imageUrl: "/api/images/" + id });
     }
