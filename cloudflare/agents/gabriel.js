@@ -113,16 +113,29 @@ export async function handleGabriel(request, env, url) {
   try {
     const result = await env.AI.run("@cf/zai-org/glm-4.7-flash", {
       messages,
-      max_tokens: 700,
-      temperature: 0.55
+      max_completion_tokens: 700,
+      temperature: 0.55,
+      chat_template_kwargs: { enable_thinking: false }
     });
+    const contentText = (value) => {
+      if (typeof value === "string") return value;
+      if (Array.isArray(value)) return value.map(part => typeof part === "string" ? part : (part?.text || "")).join("\\n");
+      return "";
+    };
     const rawAnswer =
-      (typeof result?.response === "string" && result.response) ||
-      (typeof result?.choices?.[0]?.message?.content === "string" && result.choices[0].message.content) ||
-      (typeof result?.choices?.[0]?.text === "string" && result.choices[0].text) ||
-      "";
+      contentText(result?.response) ||
+      contentText(result?.choices?.[0]?.message?.content) ||
+      contentText(result?.choices?.[0]?.message?.reasoning_content) ||
+      contentText(result?.choices?.[0]?.text) ||
+      contentText(result?.result?.response) ||
+      contentText(result?.output_text) ||
+      contentText(result?.content);
     const answer = rawAnswer.trim();
-    if (!answer) return json({ error: "O modelo respondeu num formato inesperado.", detail: JSON.stringify(result).slice(0, 700) }, 502);
+    if (!answer) return json({
+      error: "O modelo não devolveu texto.",
+      result_keys: result && typeof result === "object" ? Object.keys(result) : [],
+      model: "@cf/zai-org/glm-4.7-flash"
+    }, 502);
 
     const updatedHistory = [
       ...history,
