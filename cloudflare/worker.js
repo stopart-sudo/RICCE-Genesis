@@ -105,8 +105,13 @@ const json = (data, status = 200) => new Response(JSON.stringify(data), {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    const gabrielResponse = await handleGabriel(request, env, url);
-    if (gabrielResponse) return gabrielResponse;
+    if (request.method === "GET" && url.pathname === "/api/entities/gabriel") {
+      const profileResponse = await handleGabriel(request, env, url);
+      if (profileResponse) return profileResponse;
+    }
+    if (request.method === "POST" && url.pathname === "/api/entities/gabriel/message") {
+      return json({ error: "A rota antiga foi desactivada. Usa /api/dialogue." }, 410);
+    }
 
     if (request.method === "POST" && url.pathname === "/api/dialogue") {
       let body;
