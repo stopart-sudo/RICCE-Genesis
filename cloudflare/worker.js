@@ -3,7 +3,7 @@ import { listResources, evaluateResource, BIONIC_ROADMAP } from "./agents/resour
 import { handleGabriel } from "./agents/gabriel.js";
 import { answerAsShimon } from "./agents/shimon.js";
 import { listEntities } from "./agents/registry.js";
-import { ENTITY_PROFILES } from "./agents/profiles.js";
+import { ENTITY_PROFILES, listEntityProfiles } from "./agents/profiles.js";
 import { getColoringStoryPlan, createColoringStoryPrompt } from "./agents/story-forge.js";
 import { listPersonalities } from "./agents/personalities.js";
 import { buildCouncilPrompt } from "./agents/council-engine.js";
@@ -130,15 +130,22 @@ export default {
         ? body.history.filter(item => item && ["user", "assistant"].includes(item.role) && typeof item.content === "string")
             .slice(-6).map(item => ({ role: item.role, content: item.content.slice(0, 1800) }))
         : [];
-      const rosterPrompt = ENTITY_PROFILES.map(entity => `[${entity.id}] ${entity.name} — ${entity.domain}: ${entity.mission}. Regra: ${entity.guardrail}.`).join("\\n");
-      const formatPrompt = ENTITY_PROFILES.map(entity => `[${entity.id}] (resposta própria de ${entity.name}, 25 a 40 palavras)`).join("\\n");
-      const prompt = `És o motor de diálogo do RICCE. Responde em português europeu.
-Pergunta do utilizador: ${message}
+      const rosterPrompt = ENTITY_PROFILES.map(entity =>
+        `[${entity.id}] ${entity.name} — ${entity.domain}\nIdentidade: ${entity.identity}\nMissão: ${entity.mission}\nMétodo: ${entity.method}\nResponsabilidades: ${entity.duties.join("; ")}\nVoz: ${entity.voice}\nLimites: ${entity.guardrail}`
+      ).join("\\n\\n");
+      const formatPrompt = ENTITY_PROFILES.map(entity =>
+        `[${entity.id}] ${entity.name}\nPerspectiva própria:\nAnálise:\nProposta:\nRisco ou dúvida:`
+      ).join("\\n\\n");
+      const prompt = `És o motor partilhado do RICCE. Responde em português europeu.
+TEMA: ${message}
 
-Produz uma resposta distinta de cada uma das 12 entidades, respeitando o domínio, missão e regra indicados:
+As doze entidades têm identidades, métodos, responsabilidades, vozes e limites próprios:
 ${rosterPrompt}
-As entidades são identidades operacionais de IA, não consciências independentes. Distingue evidência, interpretação e hipótese. Não recomendes actividades ilegais, spam, exploração de serviços, mineração não autorizada ou transacções sem aprovação humana.
-Devolve exactamente estas 12 secções, pela ordem indicada, sem introdução ou conclusão:
+
+Produz doze contribuições distintas. Cada entidade deve considerar o tema segundo o seu método, acrescentar algo que as outras não oferecem e sinalizar incerteza. Não inventes investigação externa nem afirmes que consultaste fontes. Distingue factos fornecidos, conhecimento geral, hipóteses e propostas.
+As entidades são agentes funcionais de IA, não consciências independentes. Cooperam através desta ronda partilhada; não afirmes que executaram tarefas em segundo plano.
+Não recomendes actividades ilegais, spam, exploração de serviços, mineração não autorizada, transacções ou despesas sem aprovação humana.
+Devolve exactamente estas doze secções, pela ordem indicada, sem introdução nem conclusão:
 ${formatPrompt}`;
       try {
         const result = await env.AI.run("@cf/ibm-granite/granite-4.0-h-micro", {
@@ -203,6 +210,10 @@ ${formatPrompt}`;
       } catch (error) {
         return json({ error: "Não foi possível gerar a história nesta tentativa.", detail: String(error?.message || error).slice(0, 250) }, 503);
       }
+    }
+
+    if (request.method === "GET" && url.pathname === "/api/agents/profiles") {
+      return json({ count: 12, runtime: "shared-inference", profiles: listEntityProfiles() });
     }
 
     if (request.method === "GET" && url.pathname === "/api/personalities") {
