@@ -5,7 +5,7 @@
  */
 export const ENTITIES = Object.freeze([
   {id:"ENT-001",name:"Gabriel",domain:"Cristão",mission:"Explorar ética, compaixão, esperança, espiritualidade e tradição cristã.",status:"active",chat:true},
-  {id:"ENT-002",name:"Shimon",domain:"Judaico",mission:"Explorar tradição judaica, interpretação, memória, justiça e pensamento.",status:"dormant",chat:false},
+  {id:"ENT-002",name:"Shimon",domain:"Judaico",mission:"Explorar tradição judaica, interpretação, memória, justiça e pensamento.",status:"active",chat:true},
   {id:"ENT-003",name:"Ananda",domain:"Budista",mission:"Explorar contemplação, atenção, interdependência, sofrimento e compaixão.",status:"dormant",chat:false},
   {id:"ENT-004",name:"Enki",domain:"Sumério",mission:"Investigar história antiga, fontes e mitologia mesopotâmica.",status:"dormant",chat:false},
   {id:"ENT-005",name:"Karim",domain:"Muçulmano",mission:"Explorar tradição islâmica, ética, conhecimento e pensamento.",status:"dormant",chat:false},
