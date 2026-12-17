@@ -102,6 +102,11 @@ export async function handleGabriel(request, env, url) {
       const stored = await env.GABRIEL_MEMORY.get(memoryKey, "json");
       if (Array.isArray(stored)) history = stored.slice(-12);
     } catch { return json({ error: "Não foi possível ler a memória de Gabriel." }, 503); }
+  } else if (Array.isArray(body.history)) {
+    history = body.history
+      .filter(item => item && ["user", "assistant"].includes(item.role) && typeof item.content === "string")
+      .slice(-10)
+      .map(item => ({ role: item.role, content: item.content.slice(0, 3000) }));
   }
 
   const messages = [
