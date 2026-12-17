@@ -15,12 +15,12 @@ export default {
   try {
    for (const [id,name,domain,mission] of ENTITIES) {
     const prompt = "És "+name+", identidade operacional do Conselho RICCE ("+domain+"). Missão: "+mission+"\nRegras: responde em português europeu, com rigor e concisão; distingue factos, hipóteses e interpretações; não inventes fontes; não afirmes consciência subjetiva; respeita divergências.\nTEMA: "+topic+"\nINTERVENÇÕES ANTERIORES:\n"+context.slice(-7000)+"\nApresenta a tua contribuição própria e, se útil, questiona uma ideia anterior.";
-    const result = await env.AI.run("@cf/meta/llama-3.1-8b-instruct", {messages:[{role:"system",content:"És uma voz de debate rigorosa num conselho multi-perspetiva."},{role:"user",content:prompt}], max_tokens:350, temperature:0.65});
+    const result = await env.AI.run("@cf/meta/llama-3.2-1b-instruct", {messages:[{role:"system",content:"És uma voz de debate rigorosa num conselho multi-perspetiva."},{role:"user",content:prompt}], max_tokens:350, temperature:0.65});
     const answer=(result.response||"Sem resposta do modelo.").trim();
     transcript.push({entity_id:id,entity:name,domain,text:answer});
     context += "\n"+name+": "+answer;
    }
-   const result=await env.AI.run("@cf/meta/llama-3.1-8b-instruct",{messages:[{role:"system",content:"És o relator do Conselho RICCE. Sintetiza sem fabricar consenso. Distingue evidência, hipótese e divergência."},{role:"user",content:"Tema: "+topic+"\nDiálogo:\n"+context.slice(-12000)+"\nProduz consenso, divergências, questões em aberto e conclusão provisória."}],max_tokens:500,temperature:0.4});
+   const result=await env.AI.run("@cf/meta/llama-3.2-1b-instruct",{messages:[{role:"system",content:"És o relator do Conselho RICCE. Sintetiza sem fabricar consenso. Distingue evidência, hipótese e divergência."},{role:"user",content:"Tema: "+topic+"\nDiálogo:\n"+context.slice(-12000)+"\nProduz consenso, divergências, questões em aberto e conclusão provisória."}],max_tokens:500,temperature:0.4});
    return json({topic,participants:12,rounds:1,transcript,conclusion:result.response||"Síntese indisponível.",mode:"cloudflare-workers-ai-role-dialogue",created_at:new Date().toISOString()});
   } catch(e) { return json({error:"Falha no modelo Cloudflare Workers AI: "+String(e.message||e)},502); }
  }
